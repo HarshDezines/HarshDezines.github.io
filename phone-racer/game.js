@@ -467,7 +467,10 @@ function buildCar(model, paint) {
   m.rotation.y = Math.PI; // model's nose points -z; our cars drive toward +z
   root.add(m);
   scene.add(root);
-  return { root, model: m, wheels, body, glass: glassMesh };
+  // steering wheel turns around its column (the meshes sit 20 deg tilted inside this node)
+  const sw = m.getObjectByName('steering_wheel');
+  const swAxis = new THREE.Vector3(0, 1, 0).applyQuaternion(new THREE.Quaternion(0.174, 0, 0, 0.985)).normalize();
+  return { root, model: m, wheels, body, glass: glassMesh, sw, swBase: sw ? sw.quaternion.clone() : null, swAxis };
 }
 
 /* ------------------------------------------------------------ physics */
@@ -941,7 +944,10 @@ function updateCamera(dt) {
 }
 
 /* ------------------------------------------------------ car visuals */
-function poseCar(c, x, y, z, yaw, pitch, roll, spin, steer, braking) {
+const STEER_WHEEL_SIGN = 1;
+const _sq = new THREE.Quaternion();
+function poseCar(c, x, y, z, yaw, pitch, roll, spin, steer, braking, wheelTurn = 0) {
+  if (c.sw) c.sw.quaternion.copy(c.swBase).multiply(_sq.setFromAxisAngle(c.swAxis, wheelTurn * STEER_WHEEL_SIGN * 2.1));
   c.root.position.set(x, y, z);
   c.root.rotation.order = 'YXZ';
   c.root.rotation.set(pitch, yaw, roll);
@@ -1043,7 +1049,7 @@ function update(dt) {
 function render(dt) {
   const ctl = lastCtl, held = lastHeld, racing = state === 'race' || state === 'finished', raw = { gas: lastRawGas };
   // ---- visuals
-  if (playerCar) poseCar(playerCar, player.x, player.y, player.z, player.yaw, player.pitch, player.roll, player.wheelSpin, player.steer, ctl.brake > 0 && racing);
+  if (playerCar) poseCar(playerCar, player.x, player.y, player.z, player.yaw, player.pitch, player.roll, player.wheelSpin, player.steer, ctl.brake > 0 && racing, ctl.steer);
   for (const a of ais) poseCar(a.car, a.x, a.y, a.z, a.yaw, a.pitch, 0, a.wheelSpin, (a.targetLat - a.lat) * -0.05, a.brakeOn);
   sunLight.position.set(player.x + sun.x * 150, player.y + sun.y * 150, player.z + sun.z * 150);
   sunLight.target.position.set(player.x, player.y, player.z);
