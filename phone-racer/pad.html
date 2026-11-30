@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b0d10">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Phone Racer · Wheel</title>
+<style>
+  :root { --gas:#1fd26a; --brake:#ff3b3b; --ink:#e9eef5; --dim:#7c8796; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; touch-action:none; }
+  html,body { margin:0; height:100%; background:#0b0d10; color:var(--ink); font-family:-apple-system,system-ui,Roboto,"Segoe UI",sans-serif; overflow:hidden; overscroll-behavior:none; }
+  #app { position:fixed; inset:0; display:grid; grid-template-columns: 30% 40% 30%; }
+  .pedal { position:relative; margin:10px; border-radius:22px; display:flex; align-items:flex-end; justify-content:center; padding-bottom:7vh;
+           font-weight:800; letter-spacing:.18em; font-size:clamp(16px,4vh,28px); border:2px solid rgba(255,255,255,.08); transition:transform .05s, filter .05s; }
+  #brake { background:linear-gradient(180deg,#2a1214,#3d1517); color:#ffb3b3; }
+  #gas   { background:linear-gradient(180deg,#0f2a1a,#14402a); color:#a8f5c6; }
+  .pedal.on { transform:scale(.97); filter:brightness(1.8); }
+  #brake.on { border-color:var(--brake); box-shadow:0 0 40px rgba(255,59,59,.35) inset; }
+  #gas.on   { border-color:var(--gas);   box-shadow:0 0 40px rgba(31,210,106,.35) inset; }
+  .pedal .ico { position:absolute; top:22%; font-size:clamp(34px,11vh,80px); opacity:.85; letter-spacing:0; }
+  #mid { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1.2vh; position:relative; padding-top:4vh; }
+  #wheelWrap { width:min(26vw,42vh); aspect-ratio:1; position:relative; }
+  #wheel { width:100%; height:100%; transition:none; }
+  #speed { font-size:clamp(28px,9vh,64px); font-weight:800; font-variant-numeric:tabular-nums; line-height:1; font-style:italic; }
+  #speed small { font-size:.3em; color:var(--dim); font-style:normal; margin-left:4px; letter-spacing:.1em; }
+  #info { color:var(--dim); font-size:clamp(11px,2.6vh,16px); letter-spacing:.12em; font-weight:600; }
+  #btns { display:flex; gap:6px; flex-wrap:nowrap; }
+  button { background:#1a1f27; color:var(--ink); border:1px solid #2b333f; border-radius:12px; padding:1.6vh 10px; font-size:clamp(10px,2.4vh,14px); white-space:nowrap; font-weight:700; letter-spacing:.06em; }
+  button:active { background:#2b333f; }
+  #status { position:absolute; top:8px; left:50%; transform:translateX(-50%); font-size:12px; color:var(--dim); white-space:nowrap; }
+  #status b { color:var(--gas); }
+  #status.bad b { color:var(--brake); }
+  #overlay { position:fixed; inset:0; background:radial-gradient(circle at 50% 40%, #18202b, #07090c); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; text-align:center; padding:24px; z-index:10; }
+  #overlay h1 { margin:0; font-size:clamp(26px,7vw,44px); font-style:italic; letter-spacing:.02em; }
+  #overlay p { margin:0; color:var(--dim); max-width:520px; line-height:1.45; }
+  #go { font-size:20px; padding:16px 34px; background:var(--gas); color:#04140a; border:none; border-radius:16px; }
+  #warn { position:fixed; top:34px; left:50%; transform:translateX(-50%); background:#3a2a10; color:#ffd58a; padding:8px 14px; border-radius:10px; font-size:13px; display:none; z-index:5; max-width:90vw; text-align:center; }
+  #rotate { position:fixed; inset:0; background:#0b0d10; display:none; align-items:center; justify-content:center; flex-direction:column; gap:14px; z-index:8; color:var(--dim); text-align:center; padding:30px; }
+  #rotate .big { font-size:64px; }
+  @media (orientation: portrait) { #rotate.need { display:flex; } }
+</style>
+<script src="./vendor/peerjs.min.js"></script>
+<script src="./vendor/mqtt.min.js"></script>
+</head>
+<body>
+<div id="app">
+  <div class="pedal" id="brake"><span class="ico">■</span>BRAKE</div>
+  <div id="mid">
+    <div id="status">Connecting…</div>
+    <div id="wheelWrap">
+      <svg id="wheel" viewBox="-100 -100 200 200">
+        <defs>
+          <linearGradient id="rim" x1="0" y1="-1" x2="0" y2="1"><stop offset="0" stop-color="#3b4350"/><stop offset="1" stop-color="#14181e"/></linearGradient>
+        </defs>
+        <circle r="86" fill="none" stroke="url(#rim)" stroke-width="20"/>
+        <circle r="86" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="1"/>
+        <path d="M-76 8 L-24 14 L-18 34 L18 34 L24 14 L76 8 L76 -8 L22 -10 L0 -16 L-22 -10 L-76 -8Z" fill="#20262f" stroke="#323a46"/>
+        <circle r="22" fill="#11151a" stroke="#323a46"/>
+        <rect x="-4" y="-96" width="8" height="18" rx="2" fill="#ff3b3b"/>
+      </svg>
+    </div>
+    <div id="speed">0<small>KM/H</small></div>
+    <div id="info">GEAR N · P –/– · LAP –</div>
+    <div id="btns">
+      <button id="center">CENTER</button>
+      <button id="cam">CAMERA</button>
+      <button id="reset">RESET</button>
+      <button id="flip">FLIP</button>
+    </div>
+  </div>
+  <div class="pedal" id="gas"><span class="ico">▲</span>GAS</div>
+</div>
+
+<div id="overlay">
+  <h1>PHONE RACER</h1>
+  <p>Hold your phone sideways like a steering wheel. Tilt it to steer, right thumb is gas, left thumb is brake.</p>
+  <button id="go">TAP TO CONNECT</button>
+  <p style="font-size:13px">Keep your screen on and hold the phone level when you tap. That sets the centre.</p>
+</div>
+<div id="rotate"><div class="big">↻</div><div>Turn your phone sideways</div></div>
+<div id="warn"></div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const MAX_ANGLE = 55 * Math.PI / 180;     // tilt for full lock
+  let gas = 0, brake = 0, steer = 0, flip = 1;
+  let gx = 0, gy = 0, haveMotion = false, angle0 = null, rawAngle = 0;
+  let touchSteer = null; // fallback steering by dragging the wheel
+  let pendingEvent = null;
+
+  const wrap = a => { while (a > Math.PI) a -= 2*Math.PI; while (a < -Math.PI) a += 2*Math.PI; return a; };
+  try { flip = localStorage.getItem('pr_flip') === '-1' ? -1 : 1; } catch (e) {}
+
+  // ---------- connection (no server: direct WebRTC link, with an MQTT relay fallback) ----------
+  const ROOM = location.hash.slice(1).toLowerCase().replace(/[^a-z0-9]/g, '');
+  const ID = (() => { let v = null; try { v = sessionStorage.getItem('pr_id'); } catch (e) {} if (!v) v = Math.random().toString(36).slice(2, 10); try { sessionStorage.setItem('pr_id', v); } catch (e) {} return v; })();
+  const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }] };
+  let peer = null, conn = null, mq = null, lastFromGame = 0, tickN = 0;
+  function handle(m) {
+    if (typeof m === 'string') { try { m = JSON.parse(m); } catch (e) { return; } }
+    lastFromGame = performance.now();
+    if (m.type === 'hud') {
+      $('speed').innerHTML = `${m.speed|0}<small>KM/H</small>`;
+      $('info').textContent = `GEAR ${m.gear} · P ${m.pos}/${m.cars} · LAP ${m.lap}`;
+    } else if (m.type === 'buzz' && navigator.vibrate) {
+      navigator.vibrate(Math.min(400, m.ms|0));
+    }
+  }
+  function connectPeer() {
+    const P = window.Peer || (window.peerjs && window.peerjs.Peer);
+    if (!P) return;
+    peer = new P(undefined, { debug: 0, config: ICE });
+    peer.on('open', dial);
+    peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });
+    peer.on('error', e => { if (e.type === 'peer-unavailable') setTimeout(dial, 3000); });
+  }
+  function dial() {
+    if (!peer || peer.destroyed || peer.disconnected) return;
+    const c = peer.connect('phoneracer-' + ROOM, { reliable: false, serialization: 'json' });
+    c.on('open', () => { conn = c; });
+    c.on('data', handle);
+    c.on('close', () => { if (conn === c) conn = null; setTimeout(dial, 2000); });
+  }
+  function connectRelay() {
+    if (!window.mqtt) return;
+    mq = mqtt.connect('wss://broker.hivemq.com:8884/mqtt', { clientId: 'pr-pad-' + ID, reconnectPeriod: 2000, keepalive: 30 });
+    mq.on('connect', () => mq.subscribe(`phoneracer/${ROOM}/down/${ID}`, { qos: 0 }));
+    mq.on('message', (t, buf) => handle(buf.toString()));
+  }
+  function send(obj) {
+    obj.id = ID;
+    if (conn && conn.open) { try { conn.send(obj); return true; } catch (e) {} }
+    if (mq && mq.connected && (tickN % 2 === 0 || obj.e)) { mq.publish(`phoneracer/${ROOM}/up`, JSON.stringify(obj), { qos: 0 }); return true; }
+    return false;
+  }
+  function connect() { connectPeer(); connectRelay(); }
+  setInterval(() => {
+    const live = performance.now() - lastFromGame < 2500;
+    if (live) setStatus(true, conn && conn.open ? 'Connected · direct' : 'Connected · relay');
+    else setStatus(false, (conn && conn.open) || (mq && mq.connected) ? 'Looking for the game…' : 'Connecting…');
+  }, 500);
+  function setStatus(ok, text) {
+    $('status').className = ok ? '' : 'bad';
+    $('status').innerHTML = `<b>●</b> ${text}`;
+  }
+
+  // ---------- motion steering ----------
+  function onMotion(e) {
+    const a = e.accelerationIncludingGravity;
+    if (!a || a.x === null) return;
+    const k = 0.35;               // low-pass filter for a smooth wheel
+    gx += (a.x - gx) * k; gy += (a.y - gy) * k;
+    if (Math.hypot(gx, gy) < 2.5) return;  // phone lying flat, angle unreliable
+    rawAngle = Math.atan2(gy, gx);
+    if (!haveMotion) { haveMotion = true; $('warn').style.display = 'none'; }
+    if (angle0 === null) angle0 = rawAngle;
+  }
+  function recenter() { if (haveMotion) angle0 = rawAngle; touchSteer = touchSteer === null ? null : 0; }
+
+  // ---------- pedals (multi-touch) ----------
+  function pedal(el, set) {
+    const ids = new Set();
+    const upd = () => { const on = ids.size > 0; set(on ? 1 : 0); el.classList.toggle('on', on); };
+    el.addEventListener('pointerdown', e => { ids.add(e.pointerId); el.setPointerCapture?.(e.pointerId); if (navigator.vibrate) navigator.vibrate(8); upd(); });
+    ['pointerup','pointercancel','lostpointercapture'].forEach(t => el.addEventListener(t, e => { ids.delete(e.pointerId); upd(); }));
+  }
+  pedal($('gas'), v => gas = v);
+  pedal($('brake'), v => brake = v);
+
+  // fallback: drag the wheel sideways if motion sensors are blocked
+  let dragId = null, dragX = 0;
+  $('wheelWrap').addEventListener('pointerdown', e => { if (haveMotion) return; dragId = e.pointerId; dragX = e.clientX; touchSteer = touchSteer ?? 0; $('wheelWrap').setPointerCapture(e.pointerId); });
+  $('wheelWrap').addEventListener('pointermove', e => { if (e.pointerId !== dragId) return; touchSteer = Math.max(-1, Math.min(1, (e.clientX - dragX) / 120)); });
+  ['pointerup','pointercancel'].forEach(t => $('wheelWrap').addEventListener(t, e => { if (e.pointerId === dragId) { dragId = null; touchSteer = 0; } }));
+
+  $('center').onclick = recenter;
+  $('cam').onclick = () => pendingEvent = 'cam';
+  $('reset').onclick = () => pendingEvent = 'reset';
+  $('flip').onclick = () => { flip = -flip; try { localStorage.setItem('pr_flip', String(flip)); } catch (e) {} };
+
+  // ---------- loop ----------
+  function tick() {
+    if (haveMotion && angle0 !== null) {
+      steer = Math.max(-1, Math.min(1, flip * wrap(rawAngle - angle0) / MAX_ANGLE));
+    } else if (touchSteer !== null) {
+      steer = touchSteer;
+    }
+    $('wheel').style.transform = `rotate(${steer * 120}deg)`;
+    requestAnimationFrame(tick);
+  }
+  setInterval(() => {
+    tickN++;
+    const msg = { s: Math.round(steer * 1000) / 1000, g: gas, b: brake };
+    if (pendingEvent) msg.e = pendingEvent;
+    if (send(msg) && msg.e) pendingEvent = null;
+  }, 16);
+
+  // ---------- start ----------
+  $('go').onclick = async () => {
+    try {
+      if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+        await DeviceMotionEvent.requestPermission();
+      }
+    } catch (e) {}
+    window.addEventListener('devicemotion', onMotion);
+    try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch (e) {}
+    try { await screen.orientation.lock('landscape'); } catch (e) {}
+    try { if ('wakeLock' in navigator) { let wl = await navigator.wakeLock.request('screen');
+          document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible') { try { wl = await navigator.wakeLock.request('screen'); } catch (e) {} } }); } } catch (e) {}
+    $('overlay').style.display = 'none';
+    $('rotate').classList.add('need');
+    setTimeout(() => { if (haveMotion) angle0 = rawAngle; }, 350);
+    setTimeout(() => {
+      if (!haveMotion) {
+        $('warn').textContent = window.isSecureContext
+          ? 'No motion sensor data. Drag the wheel left/right to steer instead.'
+          : 'Motion sensors need the https:// link. Drag the wheel to steer for now.';
+        $('warn').style.display = 'block';
+      }
+    }, 1500);
+  };
+
+  if (!ROOM) {
+    document.querySelector('#overlay p').textContent = 'Open the game on your laptop and scan the QR code it shows. That links this phone to that game.';
+    $('go').style.display = 'none';
+  } else {
+    setStatus(false, 'Connecting…');
+    connect();
+  }
+  tick();
+})();
+</script>
+</body>
+</html>

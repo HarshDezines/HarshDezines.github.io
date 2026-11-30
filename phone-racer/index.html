@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phone Racer</title>
+<style>
+  :root { --ink:#f3f6fa; --dim:rgba(235,242,250,.62); --red:#ff2d2d; --green:#22e07a; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:#000; overflow:hidden; color:var(--ink);
+              font-family:-apple-system,"SF Pro Display",system-ui,"Segoe UI",Roboto,sans-serif; cursor:default; }
+  canvas#gl { position:fixed; inset:0; width:100%; height:100%; display:block; }
+  #vignette { position:fixed; inset:0; pointer-events:none; background:radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.45) 100%); }
+  .hud { position:fixed; pointer-events:none; text-shadow:0 2px 12px rgba(0,0,0,.55); }
+  #tl { top:22px; left:28px; display:flex; gap:26px; align-items:flex-start; }
+  .blk .lab { font-size:12px; letter-spacing:.22em; color:var(--dim); font-weight:700; }
+  .blk .val { font-size:40px; font-weight:800; font-style:italic; line-height:1.05; font-variant-numeric:tabular-nums; }
+  .blk .val small { font-size:.5em; color:var(--dim); }
+  #times { font-variant-numeric:tabular-nums; font-size:15px; line-height:1.55; color:var(--dim); font-weight:600; }
+  #times b { color:var(--ink); font-weight:700; }
+  #speedo { right:34px; bottom:26px; text-align:right; }
+  #spd { font-size:96px; font-weight:800; font-style:italic; line-height:.9; font-variant-numeric:tabular-nums; letter-spacing:-.02em; }
+  #unit { font-size:13px; letter-spacing:.3em; color:var(--dim); font-weight:700; margin-top:4px; }
+  #gearRow { display:flex; align-items:center; justify-content:flex-end; gap:14px; margin-bottom:6px; }
+  #gear { font-size:46px; font-weight:800; font-style:italic; width:46px; text-align:center; }
+  #rpm { width:260px; height:10px; display:flex; gap:3px; }
+  #rpm i { flex:1; background:rgba(255,255,255,.14); border-radius:2px; transform:skewX(-18deg); }
+  #rpm i.on { background:var(--ink); } #rpm i.on.hi { background:#ffb020; } #rpm i.on.max { background:var(--red); }
+  #mapc { position:fixed; top:18px; right:22px; width:230px; height:230px; pointer-events:none; opacity:.92; }
+  #center { left:50%; top:30%; transform:translate(-50%,-50%); text-align:center; }
+  #msg { font-size:84px; font-weight:900; font-style:italic; letter-spacing:.02em; }
+  #sub { font-size:18px; color:var(--dim); letter-spacing:.12em; font-weight:600; margin-top:8px; }
+  #wrong { position:fixed; left:50%; top:16%; transform:translateX(-50%); font-size:34px; font-weight:900; color:var(--red); font-style:italic; display:none; }
+  #qr { position:fixed; left:32px; bottom:32px; background:rgba(10,12,16,.82); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+        border:1px solid rgba(255,255,255,.1); border-radius:20px; padding:20px; display:flex; gap:20px; align-items:center; max-width:560px; }
+  #qr .code { background:#fff; padding:10px; border-radius:12px; line-height:0; }
+  #qr .code img, #qr .code canvas { width:170px; height:170px; image-rendering:pixelated; }
+  #qr h2 { margin:0 0 6px; font-size:22px; font-style:italic; }
+  #qr p { margin:4px 0; font-size:13.5px; color:var(--dim); line-height:1.45; }
+  #qr code { color:var(--ink); font-size:14px; }
+  #phoneChip { position:fixed; left:28px; bottom:24px; font-size:13px; color:var(--dim); display:none; letter-spacing:.06em; }
+  #phoneChip b { color:var(--green); }
+  #sound { position:fixed; left:50%; bottom:22px; transform:translateX(-50%); font-size:13px; padding:8px 14px; border-radius:20px; background:rgba(0,0,0,.5); color:var(--dim); cursor:pointer; }
+  #lights { position:fixed; left:50%; top:12%; transform:translateX(-50%); display:none; gap:14px; padding:14px 18px; background:rgba(8,8,10,.85); border-radius:16px; }
+  #lights i { width:46px; height:46px; border-radius:50%; background:#2a0b0b; box-shadow:inset 0 0 10px #000; display:block; }
+  #lights i.on { background:radial-gradient(circle at 40% 35%, #ff8a8a, #ff1a1a 45%, #8a0000); box-shadow:0 0 28px #ff2020; }
+  #results { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); background:rgba(8,10,14,.86); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+             border-radius:20px; padding:26px 34px; display:none; min-width:420px; border:1px solid rgba(255,255,255,.1); }
+  #results h2 { margin:0 0 14px; font-style:italic; font-size:30px; }
+  #results table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+  #results td { padding:7px 6px; font-size:17px; border-top:1px solid rgba(255,255,255,.08); }
+  #results tr.me td { color:#ffd23f; font-weight:700; }
+  #results p { color:var(--dim); margin:16px 0 0; font-size:14px; }
+  #loading { position:fixed; inset:0; background:#07090c; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:14px; z-index:20; font-weight:700; letter-spacing:.2em; color:var(--dim); }
+  #bar { width:260px; height:4px; background:#1b2129; border-radius:2px; overflow:hidden; } #bar i { display:block; height:100%; width:0; background:var(--ink); transition:width .2s; }
+  #keys { position:fixed; right:22px; bottom:6px; font-size:11px; color:rgba(255,255,255,.35); letter-spacing:.05em; }
+  #credit { position:fixed; left:50%; bottom:4px; transform:translateX(-50%); font-size:10px; color:rgba(255,255,255,.25); }
+</style>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/jsm/" } }
+</script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="vignette"></div>
+
+<div class="hud" id="tl">
+  <div class="blk"><div class="lab">POS</div><div class="val" id="pos">4<small>/4</small></div></div>
+  <div class="blk"><div class="lab">LAP</div><div class="val" id="lap">0<small>/3</small></div></div>
+  <div id="times">LAP <b id="tLap">0:00.000</b><br>LAST <b id="tLast">–</b><br>BEST <b id="tBest">–</b></div>
+</div>
+
+<canvas id="mapc" width="460" height="460"></canvas>
+
+<div class="hud" id="speedo">
+  <div id="gearRow"><div id="rpm"></div><div id="gear">N</div></div>
+  <div id="spd">0</div><div id="unit">KM/H</div>
+</div>
+
+<div class="hud" id="center"><div id="msg"></div><div id="sub"></div></div>
+<div id="wrong">WRONG WAY</div>
+<div id="lights"><i></i><i></i><i></i><i></i><i></i></div>
+
+<div id="qr">
+  <div class="code" id="qrcode"></div>
+  <div>
+    <h2>Connect your phone</h2>
+    <p>Scan with any phone camera, on any network (Wi-Fi or mobile data). Whoever scans last takes the wheel.</p>
+    <p id="qrUrl"></p>
+  </div>
+</div>
+<div id="phoneChip"><b>●</b> Phone wheel connected · press Q for QR</div>
+<div id="sound">🔇 Click to turn on sound</div>
+
+<div id="results"><h2>RESULTS</h2><table id="resTable"></table><p>Press GAS (or Enter) to race again</p></div>
+<div id="loading"><div>LOADING TRACK</div><div id="bar"><i></i></div></div>
+<div id="keys">Keyboard: ↑ ↓ ← →  ·  C camera  ·  R reset  ·  Q QR code</div>
+<div id="credit">Car model: “Ferrari 458 Italia” by vicent091036 on Sketchfab, via the three.js examples</div>
+
+<script src="./vendor/qrcode.js"></script>
+<script src="./vendor/peerjs.min.js"></script>
+<script src="./vendor/mqtt.min.js"></script>
+<script type="module" src="./game.js?v=3"></script>
+</body>
+</html>
