@@ -573,7 +573,7 @@ const ROOM = (() => {
   try { sessionStorage.setItem('pr_room', c); } catch (e) {}
   return c;
 })();
-const PAD_URL = new URL('pad.html#' + ROOM, location.href).href;
+const PAD_URL = new URL('pad.html?v=' + Date.now().toString(36) + '#' + ROOM, location.href).href; // query defeats GitHub Pages caching
 const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }] };
 const MQTT_URL = 'wss://broker.hivemq.com:8884/mqtt';
 const links = {};          // phone id -> { conn, last }
@@ -634,7 +634,7 @@ function setPhone(on) {
 function setupQR() {
   const qr = qrcode(0, 'M'); qr.addData(PAD_URL); qr.make();
   $('qrcode').innerHTML = qr.createImgTag(6, 0);
-  $('qrUrl').innerHTML = `Or open <code>${PAD_URL.replace(/^https?:\/\//, '')}</code>`;
+  $('qrUrl').innerHTML = `Room code <b style="font-size:18px;letter-spacing:.12em">${ROOM.toUpperCase()}</b>`;
 }
 
 /* ------------------------------------------------------------ keyboard */
@@ -642,11 +642,18 @@ addEventListener('keydown', e => {
   keys[e.code] = true;
   if (e.code === 'KeyC') camMode = (camMode + 1) % 4;
   if (e.code === 'KeyR') resetPlayer();
+  if (e.code === 'KeyF') toggleFullscreen();
   if (e.code === 'KeyQ') { showQR = !showQR; $('qr').style.display = showQR ? 'flex' : 'none'; }
   if (e.code === 'Enter' && state === 'finished') resetRace();
 });
 addEventListener('keyup', e => keys[e.code] = false);
 let kbSteer = 0;
+function toggleFullscreen() {
+  if (document.fullscreenElement) document.exitFullscreen?.();
+  else document.documentElement.requestFullscreen?.().catch(() => {});
+}
+$('fsBtn').addEventListener('click', e => { e.stopPropagation(); toggleFullscreen(); });
+document.addEventListener('fullscreenchange', () => { $('fsBtn').style.display = document.fullscreenElement ? 'none' : 'block'; });
 
 /* ------------------------------------------------------- race state */
 let state = 'menu', stateT = 0, raceTime = 0, camMode = 0, menuAngle = 0;

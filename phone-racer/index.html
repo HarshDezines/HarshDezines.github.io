@@ -53,6 +53,8 @@
   #results p { color:var(--dim); margin:16px 0 0; font-size:14px; }
   #loading { position:fixed; inset:0; background:#07090c; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:14px; z-index:20; font-weight:700; letter-spacing:.2em; color:var(--dim); }
   #bar { width:260px; height:4px; background:#1b2129; border-radius:2px; overflow:hidden; } #bar i { display:block; height:100%; width:0; background:var(--ink); transition:width .2s; }
+  #fsBtn { position:fixed; top:18px; left:50%; transform:translateX(-50%); background:rgba(0,0,0,.45); color:#fff; border:1px solid rgba(255,255,255,.18); border-radius:20px; padding:7px 14px; font:600 13px -apple-system,system-ui,sans-serif; cursor:pointer; }
+  #fsBtn:hover { background:rgba(0,0,0,.7); }
   #keys { position:fixed; right:22px; bottom:6px; font-size:11px; color:rgba(255,255,255,.35); letter-spacing:.05em; }
   #credit { position:fixed; left:50%; bottom:4px; transform:translateX(-50%); font-size:10px; color:rgba(255,255,255,.25); }
 </style>
@@ -94,12 +96,13 @@
 
 <div id="results"><h2>RESULTS</h2><table id="resTable"></table><p>Press GAS (or Enter) to race again</p></div>
 <div id="loading"><div>LOADING TRACK</div><div id="bar"><i></i></div></div>
-<div id="keys">Keyboard: ↑ ↓ ← →  ·  C camera  ·  R reset  ·  Q QR code</div>
+<div id="keys">Keyboard: ↑ ↓ ← →  ·  C camera  ·  R reset  ·  Q QR code  ·  F fullscreen  ·  v6</div>
+<button id="fsBtn" title="Fullscreen (F)">⛶ Fullscreen</button>
 <div id="credit">Car model: “Ferrari 458 Italia” by vicent091036 on Sketchfab, via the three.js examples</div>
 
 <script src="./vendor/qrcode.js"></script>
 <script src="./vendor/peerjs.min.js"></script>
 <script src="./vendor/mqtt.min.js"></script>
-<script type="module" src="./game.js?v=4"></script>
+<script type="module">import('./game.js?t=' + Date.now());</script>
 </body>
 </html>

@@ -25,8 +25,9 @@
   #speed { font-size:clamp(28px,calc(9 * var(--vh)),64px); font-weight:800; font-variant-numeric:tabular-nums; line-height:1; font-style:italic; }
   #speed small { font-size:.3em; color:var(--dim); font-style:normal; margin-left:4px; letter-spacing:.1em; }
   #info { color:var(--dim); font-size:clamp(11px,calc(2.6 * var(--vh)),16px); letter-spacing:.12em; font-weight:600; }
-  #btns { display:flex; gap:6px; flex-wrap:nowrap; }
-  button { background:#1a1f27; color:var(--ink); border:1px solid #2b333f; border-radius:12px; padding:calc(1.6 * var(--vh)) 10px; font-size:clamp(10px,calc(2.4 * var(--vh)),14px); white-space:nowrap; font-weight:700; letter-spacing:.06em; }
+  #btns { display:flex; gap:5px; flex-wrap:wrap; justify-content:center; max-width:100%; }
+  #mid { overflow:hidden; min-width:0; }
+  button { background:#1a1f27; color:var(--ink); border:1px solid #2b333f; border-radius:12px; padding:calc(1.3 * var(--vh)) 8px; font-size:clamp(10px,calc(2.4 * var(--vh)),14px); white-space:nowrap; font-weight:700; letter-spacing:.06em; }
   button:active { background:#2b333f; }
   #status { position:absolute; top:8px; left:50%; transform:translateX(-50%); font-size:12px; color:var(--dim); white-space:nowrap; }
   #status b { color:var(--gas); }
@@ -47,6 +48,7 @@
   <div class="pedal" id="brake"><span class="ico">■</span>BRAKE</div>
   <div id="mid">
     <div id="status">Connecting…</div>
+    <div style="position:absolute;bottom:4px;right:6px;font-size:10px;color:#3a434f">v6</div>
     <div id="wheelWrap">
       <svg id="wheel" viewBox="-100 -100 200 200">
         <defs>
@@ -66,6 +68,7 @@
       <button id="cam">CAMERA</button>
       <button id="reset">RESET</button>
       <button id="flip">FLIP</button>
+      <button id="fs">FULL</button>
     </div>
   </div>
   <div class="pedal" id="gas"><span class="ico">▲</span>GAS</div>
@@ -77,6 +80,7 @@
   <button id="go">TAP TO CONNECT</button>
   <p style="font-size:13px">Keep your screen on and hold the phone level when you tap. That sets the centre.</p>
 </div>
+<div id="rotate"><div class="big">↻</div><div>Turn your phone sideways</div></div>
 <div id="warn"></div>
 
 <script>
@@ -176,20 +180,28 @@
   $('center').onclick = recenter;
   $('cam').onclick = () => pendingEvent = 'cam';
   $('reset').onclick = () => pendingEvent = 'reset';
+  async function goFullscreen() {
+    const el = document.documentElement;
+    try { if (!document.fullscreenElement) await (el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : el.webkitRequestFullscreen()); } catch (e) {}
+    try { const t = screen.orientation.type; await screen.orientation.lock(t.startsWith('landscape') ? t : 'landscape-primary'); } catch (e) {}
+    setTimeout(applyLayout, 300);
+  }
+  $('fs').onclick = goFullscreen;
+  document.addEventListener('fullscreenchange', () => { $('fs').style.display = document.fullscreenElement ? 'none' : ''; });
   $('flip').onclick = () => { flip = -flip; try { localStorage.setItem('pr_flip', String(flip)); } catch (e) {} };
 
   // ---------- keep the layout glued to the phone ----------
   // Tilting the phone like a wheel can make Android/iOS auto-rotate the page. We lock orientation
   // where the browser allows it, and otherwise counter-rotate the UI so it never flips.
-  let baseAngle = null;
+  let baseAngle = null, connectedUI = false;
   const curAngle = () => (screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : ((window.orientation || 0) + 360) % 360;
   function lockLayout() {
-    const a = curAngle();
-    baseAngle = (a === 90 || a === 270) ? a : 90;  // phone held sideways when connecting (default: landscape)
-    applyLayout();
+    // remember the orientation the first time the phone is held sideways, then keep that layout forever
+    if (window.innerWidth > window.innerHeight) { baseAngle = curAngle(); $('rotate').style.display = 'none'; applyLayout(); }
+    else { $('rotate').style.display = 'flex'; }
   }
   function applyLayout() {
-    if (baseAngle === null) return;
+    if (baseAngle === null) { if (connectedUI) lockLayout(); return; }
     const d = ((curAngle() - baseAngle) % 360 + 360) % 360;   // how far the page has auto-rotated
     const sideways = d === 90 || d === 270;
     const app = $('app');
@@ -236,12 +248,11 @@
       }
     } catch (e) {}
     window.addEventListener('devicemotion', onMotion);
-    try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch (e) {}
-    try { const t = screen.orientation.type; await screen.orientation.lock(t.startsWith('landscape') ? t : 'landscape-primary'); } catch (e) {}
+    await goFullscreen();
     try { if ('wakeLock' in navigator) { let wl = await navigator.wakeLock.request('screen');
           document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible') { try { wl = await navigator.wakeLock.request('screen'); } catch (e) {} } }); } } catch (e) {}
     $('overlay').style.display = 'none';
-    lockLayout();
+    connectedUI = true; lockLayout();
     setTimeout(() => { if (haveMotion) angle0 = rawAngle; }, 350);
     setTimeout(() => {
       if (!haveMotion) {
