@@ -29,6 +29,9 @@
   #mid { overflow:hidden; min-width:0; }
   button { background:#1a1f27; color:var(--ink); border:1px solid #2b333f; border-radius:12px; padding:calc(1.3 * var(--vh)) 8px; font-size:clamp(10px,calc(2.4 * var(--vh)),14px); white-space:nowrap; font-weight:700; letter-spacing:.06em; }
   button:active { background:#2b333f; }
+  #me { display:none; padding:6px 16px; border-radius:20px; font-weight:900; font-style:italic; letter-spacing:.08em; font-size:clamp(12px,calc(3.2 * var(--vh)),18px); color:#fff; text-shadow:0 1px 3px rgba(0,0,0,.5); white-space:nowrap; }
+  body.assigned #app { box-shadow: inset 0 0 0 4px var(--me); border-radius:14px; }
+  body.assigned #wheel circle:first-of-type { stroke:var(--me); }
   #status { position:absolute; top:8px; left:50%; transform:translateX(-50%); font-size:12px; color:var(--dim); white-space:nowrap; }
   #status b { color:var(--gas); }
   #status.bad b { color:var(--brake); }
@@ -48,7 +51,8 @@
   <div class="pedal" id="brake"><span class="ico">■</span>BRAKE</div>
   <div id="mid">
     <div id="status">Connecting…</div>
-    <div style="position:absolute;bottom:4px;right:6px;font-size:10px;color:#3a434f">v7</div>
+    <div id="me"></div>
+    <div style="position:absolute;bottom:4px;right:6px;font-size:10px;color:#3a434f">v8</div>
     <div id="wheelWrap">
       <svg id="wheel" viewBox="-100 -100 200 200">
         <defs>
@@ -103,6 +107,8 @@
   function handle(m) {
     if (typeof m === 'string') { try { m = JSON.parse(m); } catch (e) { return; } }
     lastFromGame = performance.now();
+    if (m.type === 'you' || (m.type === 'hud' && m.color)) setMe(m.color, m.type === 'you' ? m.name : `PLAYER ${m.slot + 1}`, m.label);
+    if (m.type === 'wait' || m.type === 'full') { $('me').style.display = 'block'; $('me').style.background = '#2a2f37'; $('me').textContent = m.text; }
     if (m.type === 'hud') {
       $('speed').innerHTML = `${m.speed|0}<small>KM/H</small>`;
       $('info').textContent = `GEAR ${m.gear} · P ${m.pos}/${m.cars} · LAP ${m.lap}`;
@@ -121,14 +127,14 @@
   function dial() {
     if (!peer || peer.destroyed || peer.disconnected) return;
     const c = peer.connect('phoneracer-' + ROOM, { reliable: false, serialization: 'json' });
-    c.on('open', () => { conn = c; });
+    c.on('open', () => { conn = c; pendingEvent = pendingEvent || 'hello'; });
     c.on('data', handle);
     c.on('close', () => { if (conn === c) conn = null; setTimeout(dial, 2000); });
   }
   function connectRelay() {
     if (!window.mqtt) return;
     mq = mqtt.connect('wss://broker.hivemq.com:8884/mqtt', { clientId: 'pr-pad-' + ID, reconnectPeriod: 2000, keepalive: 30 });
-    mq.on('connect', () => mq.subscribe(`phoneracer/${ROOM}/down/${ID}`, { qos: 0 }));
+    mq.on('connect', () => { mq.subscribe(`phoneracer/${ROOM}/down/${ID}`, { qos: 0 }); pendingEvent = pendingEvent || 'hello'; });
     mq.on('message', (t, buf) => handle(buf.toString()));
   }
   function send(obj) {
@@ -143,6 +149,18 @@
     if (live) setStatus(true, conn && conn.open ? 'Connected · direct' : 'Connected · relay');
     else setStatus(false, (conn && conn.open) || (mq && mq.connected) ? 'Looking for the game…' : 'Connecting…');
   }, 500);
+  let myColor = null;
+  function setMe(color, name, label) {
+    if (!color) return;
+    const me = $('me');
+    me.style.display = 'block'; me.style.background = color; me.textContent = `${name} · ${label} CAR`;
+    if (myColor !== color) {
+      myColor = color;
+      document.documentElement.style.setProperty('--me', color);
+      document.body.classList.add('assigned');
+      if (navigator.vibrate) navigator.vibrate([40, 60, 40]);
+    }
+  }
   function setStatus(ok, text) {
     $('status').className = ok ? '' : 'bad';
     $('status').innerHTML = `<b>●</b> ${text}`;

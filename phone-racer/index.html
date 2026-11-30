@@ -12,25 +12,46 @@
   canvas#gl { position:fixed; inset:0; width:100%; height:100%; display:block; }
   #vignette { position:fixed; inset:0; pointer-events:none; background:radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.45) 100%); }
   .hud { position:fixed; pointer-events:none; text-shadow:0 2px 12px rgba(0,0,0,.55); }
-  #tl { top:22px; left:28px; display:flex; gap:26px; align-items:flex-start; }
+  .pview { position:fixed; left:0; right:0; top:0; height:100%; pointer-events:none; text-shadow:0 2px 12px rgba(0,0,0,.55); }
+  .tl { position:absolute; top:22px; left:28px; display:flex; gap:26px; align-items:flex-start; }
   .blk .lab { font-size:12px; letter-spacing:.22em; color:var(--dim); font-weight:700; }
   .blk .val { font-size:40px; font-weight:800; font-style:italic; line-height:1.05; font-variant-numeric:tabular-nums; }
   .blk .val small { font-size:.5em; color:var(--dim); }
-  #times { font-variant-numeric:tabular-nums; font-size:15px; line-height:1.55; color:var(--dim); font-weight:600; }
-  #times b { color:var(--ink); font-weight:700; }
-  #speedo { right:34px; bottom:26px; text-align:right; }
-  #spd { font-size:96px; font-weight:800; font-style:italic; line-height:.9; font-variant-numeric:tabular-nums; letter-spacing:-.02em; }
-  #unit { font-size:13px; letter-spacing:.3em; color:var(--dim); font-weight:700; margin-top:4px; }
-  #gearRow { display:flex; align-items:center; justify-content:flex-end; gap:14px; margin-bottom:6px; }
-  #gear { font-size:46px; font-weight:800; font-style:italic; width:46px; text-align:center; }
-  #rpm { width:260px; height:10px; display:flex; gap:3px; }
-  #rpm i { flex:1; background:rgba(255,255,255,.14); border-radius:2px; transform:skewX(-18deg); }
-  #rpm i.on { background:var(--ink); } #rpm i.on.hi { background:#ffb020; } #rpm i.on.max { background:var(--red); }
+  .times { font-variant-numeric:tabular-nums; font-size:15px; line-height:1.55; color:var(--dim); font-weight:600; }
+  .times b { color:var(--ink); font-weight:700; }
+  .speedo { position:absolute; right:34px; bottom:26px; text-align:right; }
+  .spd { font-size:96px; font-weight:800; font-style:italic; line-height:.9; font-variant-numeric:tabular-nums; letter-spacing:-.02em; }
+  .unit { font-size:13px; letter-spacing:.3em; color:var(--dim); font-weight:700; margin-top:4px; }
+  .gearRow { display:flex; align-items:center; justify-content:flex-end; gap:14px; margin-bottom:6px; }
+  .gear { font-size:46px; font-weight:800; font-style:italic; width:46px; text-align:center; }
+  .rpm { width:260px; height:10px; display:flex; gap:3px; }
+  .rpm i { flex:1; background:rgba(255,255,255,.14); border-radius:2px; transform:skewX(-18deg); }
+  .rpm i.on { background:var(--ink); } .rpm i.on.hi { background:#ffb020; } .rpm i.on.max { background:var(--red); }
+  .wrong { position:absolute; left:50%; top:16%; transform:translateX(-50%); font-size:34px; font-weight:900; color:var(--red); font-style:italic; display:none; }
+  .done { position:absolute; left:50%; top:38%; transform:translate(-50%,-50%); font-size:58px; font-weight:900; font-style:italic; display:none; }
+  .ptag { position:absolute; left:28px; bottom:24px; display:none; color:#fff; font-weight:900; font-style:italic; font-size:22px; padding:4px 14px; border-radius:10px; text-shadow:none; }
+  /* split screen: two stacked strips, compact HUD */
+  body.split .pview + .pview { border-top:3px solid #0b0d10; }
+  body.split .tl { top:12px; left:18px; gap:18px; }
+  body.split .blk .val { font-size:28px; }
+  body.split .times { font-size:12px; line-height:1.45; }
+  body.split .speedo { right:20px; bottom:12px; }
+  body.split .spd { font-size:56px; }
+  body.split .gear { font-size:30px; width:32px; }
+  body.split .rpm { width:170px; height:7px; }
+  body.split .ptag { left:18px; bottom:14px; font-size:18px; }
+  body.split .done { font-size:40px; }
+  body.split #mapc { top:50%; right:auto; left:50%; transform:translate(-50%,-50%); width:150px; height:150px; }
+  body.split.menu #mapc { display:none; }
+  body.split #msg { font-size:56px; }
+  body.split #center { top:50%; }
+  body.split #lights { top:50%; transform:translate(-50%,-50%); }
+  body.split #qr { transform:scale(.8); transform-origin:left bottom; left:16px; bottom:16px; }
+  body.split #phoneChip { bottom:auto; top:64px; left:50%; transform:translateX(-50%); white-space:nowrap; }
   #mapc { position:fixed; top:18px; right:22px; width:230px; height:230px; pointer-events:none; opacity:.92; }
   #center { left:50%; top:30%; transform:translate(-50%,-50%); text-align:center; }
   #msg { font-size:84px; font-weight:900; font-style:italic; letter-spacing:.02em; }
   #sub { font-size:18px; color:var(--dim); letter-spacing:.12em; font-weight:600; margin-top:8px; }
-  #wrong { position:fixed; left:50%; top:16%; transform:translateX(-50%); font-size:34px; font-weight:900; color:var(--red); font-style:italic; display:none; }
   #qr { position:fixed; left:32px; bottom:32px; background:rgba(10,12,16,.82); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
         border:1px solid rgba(255,255,255,.1); border-radius:20px; padding:20px; display:flex; gap:20px; align-items:center; max-width:560px; }
   #qr .code { background:#fff; padding:10px; border-radius:12px; line-height:0; }
@@ -66,27 +87,32 @@
 <canvas id="gl"></canvas>
 <div id="vignette"></div>
 
-<div class="hud" id="tl">
-  <div class="blk"><div class="lab">POS</div><div class="val" id="pos">4<small>/4</small></div></div>
-  <div class="blk"><div class="lab">LAP</div><div class="val" id="lap">0<small>/3</small></div></div>
-  <div id="times">LAP <b id="tLap">0:00.000</b><br>LAST <b id="tLast">–</b><br>BEST <b id="tBest">–</b></div>
-</div>
-
 <canvas id="mapc" width="460" height="460"></canvas>
 
-<div class="hud" id="speedo">
-  <div id="gearRow"><div id="rpm"></div><div id="gear">N</div></div>
-  <div id="spd">0</div><div id="unit">KM/H</div>
-</div>
+<template id="hudTpl">
+  <div class="pview">
+    <div class="ptag">P1</div>
+    <div class="tl">
+      <div class="blk"><div class="lab">POS</div><div class="val pos">4<small>/4</small></div></div>
+      <div class="blk"><div class="lab">LAP</div><div class="val lap">0<small>/3</small></div></div>
+      <div class="times">LAP <b class="tLap">0:00.000</b><br>LAST <b class="tLast">–</b><br>BEST <b class="tBest">–</b></div>
+    </div>
+    <div class="speedo">
+      <div class="gearRow"><div class="rpm"></div><div class="gear">N</div></div>
+      <div class="spd">0</div><div class="unit">KM/H</div>
+    </div>
+    <div class="wrong">WRONG WAY</div>
+    <div class="done"></div>
+  </div>
+</template>
 
 <div class="hud" id="center"><div id="msg"></div><div id="sub"></div></div>
-<div id="wrong">WRONG WAY</div>
 <div id="lights"><i></i><i></i><i></i><i></i><i></i></div>
 
 <div id="qr">
   <div class="code" id="qrcode"></div>
   <div>
-    <h2>Connect your phone</h2>
+    <h2 id="qrTitle">Connect your phone</h2>
     <p>Scan with any phone camera, on any network (Wi-Fi or mobile data). Whoever scans last takes the wheel.</p>
     <p id="qrUrl"></p>
   </div>
@@ -96,7 +122,7 @@
 
 <div id="results"><h2>RESULTS</h2><table id="resTable"></table><p>Press GAS (or Enter) to race again</p></div>
 <div id="loading"><div>LOADING TRACK</div><div id="bar"><i></i></div></div>
-<div id="keys">Keyboard: ↑ ↓ ← →  ·  C camera  ·  R reset  ·  Q QR code  ·  F fullscreen  ·  v7</div>
+<div id="keys">Keyboard: ↑ ↓ ← →  ·  C camera  ·  R reset  ·  Q QR code  ·  F fullscreen  ·  v8</div>
 <button id="fsBtn" title="Fullscreen (F)">⛶ Fullscreen</button>
 <div id="credit">Car model: “Ferrari 458 Italia” by vicent091036 on Sketchfab, via the three.js examples</div>
 
