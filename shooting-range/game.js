@@ -24,7 +24,6 @@ const ROOM_HW = 5.4, BACK_Z = 2.5, END_Z = -27.6, CEIL = 3.0;
 const BENCH = { y: 1.05, z0: -0.1, z1: -0.65 };
 const DISTS = [5, 10, 15, 25];
 const MAG = 15;
-const SENS = [0.8, 1.15, 1.6];
 const STEEL_TIME = 45;
 const PAPER_M = 0.55;                  // paper target size (m)
 const PCOL = [
@@ -68,11 +67,13 @@ const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 
+const aimCam = camera.clone();
 const tcam = new THREE.PerspectiveCamera(34, 1, 0.05, 10);
 let showTcam = true;
 
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  aimCam.aspect = camera.aspect; aimCam.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);
   bloom.setSize(innerWidth, innerHeight);
 });
@@ -607,7 +608,7 @@ const players = [];
 function addPlayer(slot) {
   const p = {
     slot, col: PCOL[slot], phone: null, yaw: 0, pitch: 0, rawYaw: 0, rawPitch: 0, fy: new OneEuro(), fp: new OneEuro(),
-    ammo: MAG, reload: 0, lastF: null, lastEv: 0, sens: 1, aimDist: 10,
+    ammo: MAG, reload: 0, lastF: null, lastEv: 0, showRet: true, cal: null, nx: 0, ny: 0, aimDist: 10,
     paper: { total: 0, n: 0, xs: 0, list: [] }, steel: { score: 0, hits: 0, shots: 0, combo: 0, rts: [] },
   };
   p.gun = makeGun(slot === 0 ? 0x161718 : 0x8a7557);
@@ -892,7 +893,7 @@ function sendTo(id, obj) {
 function hudMsg(p) {
   return {
     type: 'hud', slot: p.slot, color: p.col.css, name: p.col.name, ammo: p.ammo, mag: MAG, rl: p.reload > 0 ? 1 : 0, mode,
-    dist: bringing ? 'BRING' : DISTS[distIdx], sens: SENS[p.sens],
+    dist: bringing ? 'BRING' : DISTS[distIdx], xh: p.showRet ? 1 : 0,
     score: mode === 'paper' ? p.paper.total : p.steel.score,
     sub: mode === 'paper' ? `${p.paper.n} shots${p.paper.xs ? ' · ' + p.paper.xs + 'X' : ''}` : (steel.state === 'run' ? `${Math.max(0, steel.timeLeft).toFixed(0)}s left · combo ${p.steel.combo}` : steel.state === 'count' ? 'standby…' : steel.state === 'done' ? 'round over' : 'free practice'),
     st: steel.state,
@@ -903,9 +904,9 @@ function assignPhone(id) {
   let p = players.find(x => !x.phone);
   if (!p && players.length < 2) p = addPlayer(1);
   if (!p) { sendTo(id, { type: 'full', text: 'Range is full (2 shooters).' }); return null; }
-  p.phone = id; p.lastF = null; p.lastEv = 0; p.fy = new OneEuro(); p.fp = new OneEuro();
+  p.phone = id; p.lastF = null; p.lastEv = 0; p.fy = new OneEuro(1.2, 3); p.fp = new OneEuro(1.2, 3);
   sendTo(id, hudMsg(p));
-  message(`${p.col.name} PICKED UP A PISTOL`, 'aim at the centre of the screen and tap CENTRE', 2.2);
+  message(`${p.col.name} PICKED UP A PISTOL`, 'zero your sights on the dots', 2.2);
   refreshLobby();
   return p;
 }
@@ -916,15 +917,16 @@ function onPhone(id, d, conn) {
   let p = players.find(x => x.phone === id);
   if (!p) p = assignPhone(id);
   if (!p) return;
-  if (typeof d.y === 'number') { p.rawYaw = d.y; p.rawPitch = d.p; p.lastAim = now(); }
+  if (typeof d.x === 'number') { p.nx = d.x; p.ny = d.y; p.lastAim = now(); }
+  p.cal = Array.isArray(d.cs) ? d.cs : null;
   if (Array.isArray(d.ev)) for (const [n, e] of d.ev) if (n > p.lastEv) { p.lastEv = n; onEvent(p, e); }
   if (typeof d.f === 'number') {
     if (p.lastF === null) p.lastF = d.f;
     const shots = Math.min(d.f - p.lastF, 3);
     if (shots > 0) {
       p.lastF = d.f;
-      const g = SENS[p.sens], L2 = limits();
-      for (let i = 0; i < shots; i++) fire(p, clamp(d.fy * g, -L2.y, L2.y), clamp(d.fp * g, -L2.p, L2.p));
+      const [ay, ap] = ndcToAim(d.fx, d.fy);
+      for (let i = 0; i < shots; i++) fire(p, ay, ap);
     }
   }
 }
@@ -937,7 +939,9 @@ function onEvent(p, e) {
   else if (e === 'bring') toggleBring();
   else if (e === 'new') newTarget();
   else if (e === 'start') startSteel();
-  else if (e === 'sens') { p.sens = (p.sens + 1) % SENS.length; showTag(p, `SENS ×${SENS[p.sens]}`, 1.2); }
+  else if (e === 'xhair') { p.showRet = !p.showRet; showTag(p, p.showRet ? 'CROSSHAIR ON' : 'IRON SIGHTS ONLY', 1.4); }
+  else if (e === 'caldone') { message('SIGHTS ZEROED', 'fire a few shots to check', 1.8); p.fy = new OneEuro(1.2, 3); p.fp = new OneEuro(1.2, 3); sBeep(1900, 0.12, 0.2); }
+  else if (e === 'calfail') { message('ZEROING FAILED', 'move further between the dots and try again', 2.2); }
   pushHud(p);
 }
 function startPeer() {
@@ -997,11 +1001,16 @@ function startReload(p) {
 
 /* ---------------------------------------------------------- mouse + keys */
 const ndc = new THREE.Vector2(); let mouseSeen = false, mouseYaw = 0, mousePitch = 0;
+const aimRay = new THREE.Raycaster();
+function ndcToAim(x, y) {
+  ndc.set(clamp(+x || 0, -1.15, 1.15), clamp(+y || 0, -1.15, 1.15));
+  aimRay.setFromCamera(ndc, aimCam);
+  const d = aimRay.ray.direction.clone().applyQuaternion(camQi);
+  return [Math.atan2(d.x, -d.z), Math.asin(clamp(d.y, -1, 1))];
+}
 function mouseToAim(e) {
-  ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
-  ray.setFromCamera(ndc, camera);
-  const d = ray.ray.direction.clone().applyQuaternion(camQi);
-  mouseYaw = Math.atan2(d.x, -d.z); mousePitch = Math.asin(clamp(d.y, -1, 1)); mouseSeen = true;
+  [mouseYaw, mousePitch] = ndcToAim(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  mouseSeen = true;
 }
 addEventListener('pointermove', mouseToAim);
 canvas.addEventListener('pointerdown', e => {
@@ -1054,6 +1063,33 @@ function renderHud() {
 }
 setInterval(renderHud, 100);
 
+/* ---------------------------------------------------------- zeroing overlay */
+// The phone drives zeroing: it tells us which dot to show; the shooter lines the iron sights up on it and pulls the trigger.
+function renderCal(p) {
+  if (!p.calEl) {
+    p.calEl = document.createElement('div'); p.calEl.className = 'calDot';
+    p.calEl.innerHTML = `<svg viewBox="-40 -40 80 80"><circle r="34" fill="none" stroke="#fff" stroke-width="3"/><circle r="22" fill="none" stroke="${p.col.css}" stroke-width="3"/>
+      <circle r="6" fill="${p.col.css}"/><path d="M0 -40V-27M0 40V27M-40 0H-27M40 0H27" stroke="#fff" stroke-width="2.5"/></svg>`;
+    $('calLayer').appendChild(p.calEl);
+  }
+  const c = p.cal;
+  p.calEl.style.display = c ? 'block' : 'none';
+  if (!c) return;
+  const [x, y, step, total, kind] = c;
+  p.calEl.style.left = (x + 1) / 2 * innerWidth + 'px';
+  p.calEl.style.top = (1 - y) / 2 * innerHeight + 'px';
+}
+function calUpdate() {
+  const any = players.find(p => p.cal);
+  $('calLayer').style.display = any ? 'block' : 'none';
+  if (!any) return;
+  const [, , step, total, kind] = any.cal;
+  $('calTitle').textContent = kind === 'zero' ? 'QUICK ZERO' : `ZEROING SIGHTS · ${step} / ${total}`;
+  $('calSub').textContent = step === 2 && kind !== 'zero' ? 'Keep the sights on the dot and TWIST the gun ~30° sideways, then pull the trigger'
+                                                       : 'Line your iron sights up on the dot, hold steady, pull the trigger';
+}
+setInterval(calUpdate, 100);
+
 /* ---------------------------------------------------------- loop */
 const clock = new THREE.Clock();
 let shake = 0, flashUntil = 0;
@@ -1064,7 +1100,7 @@ function frame() {
   // aim
   for (const p of players) {
     let ty, tp;
-    if (p.phone) { const g = SENS[p.sens]; ty = p.fy.f(clamp(p.rawYaw * g, -L.y, L.y), dt); tp = p.fp.f(clamp(p.rawPitch * g, -L.p, L.p), dt); }
+    if (p.phone) { const fx = p.fy.f(p.nx, dt), fyy = p.fp.f(p.ny, dt); [ty, tp] = ndcToAim(fx, fyy); }
     else { ty = mouseYaw; tp = mousePitch; }
     p.yaw = ty; p.pitch = tp;
     const dir = aimDir(p.yaw, p.pitch);
@@ -1097,7 +1133,8 @@ function frame() {
     p.ret.style.left = '0'; p.ret.style.top = '0';
     const tag = p.ret.querySelector('.tag'); tag.textContent = t < (p.tagUntil || 0) ? p.tagText : (players.length > 1 ? p.col.name : '');
     const rlc = p.ret.querySelector('.rl'); rlc.setAttribute('stroke-dasharray', p.reload > 0 ? `${(1 - p.reload / 1.45) * 107} 200` : '0 200');
-    p.ret.style.display = (!p.phone && !mouseSeen && p.slot === 0) ? 'none' : 'block';
+    p.ret.style.display = ((!p.phone && !mouseSeen && p.slot === 0) || !p.showRet || p.cal) ? 'none' : 'block';
+    renderCal(p);
   }
   if (t > flashUntil) $('flash').style.opacity = 0;
   shake = damp(shake, 0, 10, dt);
@@ -1177,4 +1214,4 @@ setupQR(); refreshLobby(); startPeer(); startRelay();
 sendCarrier(DISTS[distIdx]); carrier.z = carrier.target; carrier.root.position.z = carrier.z;
 message('PHONE RANGE', 'scan the QR code to pick up the pistol', 3);
 requestAnimationFrame(frame);
-window.__range = { cast: (y, p) => { const h = castAim(aimDir(y, p)); return h && [h.object.userData.hit, +h.distance.toFixed(2)]; }, aimAt: v => { const d = new THREE.Vector3(...v).sub(camera.position).normalize().applyQuaternion(camQi); return [Math.atan2(d.x, -d.z), Math.asin(d.y)]; }, players, fire, setMode, startSteel, onPhone, plates, carrier, steel, get mode() { return mode; } };
+window.__range = { ndcToAim, cast: (y, p) => { const h = castAim(aimDir(y, p)); return h && [h.object.userData.hit, +h.distance.toFixed(2)]; }, aimAt: v => { const d = new THREE.Vector3(...v).sub(camera.position).normalize().applyQuaternion(camQi); return [Math.atan2(d.x, -d.z), Math.asin(d.y)]; }, players, fire, setMode, startSteel, onPhone, plates, carrier, steel, get mode() { return mode; } };

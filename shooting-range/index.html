@@ -65,6 +65,13 @@
   #results p { color:var(--dim); margin:16px 0 0; font-size:14px; }
   #fsBtn { position:fixed; top:18px; left:50%; transform:translateX(-50%); background:rgba(0,0,0,.45); color:#fff; border:1px solid rgba(255,255,255,.18); border-radius:20px; padding:7px 14px; font:600 13px -apple-system,system-ui,sans-serif; cursor:pointer; }
   #keys { position:fixed; left:50%; transform:translateX(-50%); bottom:8px; font-size:11px; color:rgba(255,255,255,.38); letter-spacing:.04em; white-space:nowrap; }
+  #calLayer { position:fixed; inset:0; pointer-events:none; display:none; background:rgba(0,0,0,.45); }
+  #calHead { position:absolute; left:50%; top:16%; transform:translateX(-50%); text-align:center; text-shadow:0 2px 10px #000; }
+  #calTitle { font-size:34px; font-weight:900; font-style:italic; letter-spacing:.04em; }
+  #calSub { font-size:16px; color:var(--dim); margin-top:6px; letter-spacing:.06em; }
+  .calDot { position:absolute; width:80px; height:80px; margin:-40px 0 0 -40px; animation:pulse 1.2s ease-in-out infinite; }
+  .calDot svg { width:100%; height:100%; filter:drop-shadow(0 0 8px rgba(0,0,0,.9)); }
+  @keyframes pulse { 50% { transform:scale(.86); } }
   #flash { position:fixed; inset:0; pointer-events:none; background:radial-gradient(circle at 70% 75%, rgba(255,200,120,.22), transparent 55%); opacity:0; }
 </style>
 <script type="importmap">
@@ -77,6 +84,7 @@
 <div id="vignette"></div>
 <div id="reticles"></div>
 <div id="popups"></div>
+<div id="calLayer"><div id="calHead"><div id="calTitle"></div><div id="calSub"></div></div></div>
 
 <div class="hud" id="tl">
   <div class="lane">LANE 4 · INDOOR RANGE</div>
@@ -97,14 +105,14 @@
   <div class="code" id="qrcode"></div>
   <div>
     <h2 id="qrTitle">Scan to pick up the pistol</h2>
-    <p>Scan with your phone camera, on any network. Hold the phone flat like a TV remote, top edge pointing at this screen. Tap to fire, point at the floor to reload.</p>
+    <p>Scan with your phone camera, on any network. Any grip works: you'll zero your sights on the screen first.</p>
     <p id="qrUrl"></p>
   </div>
 </div>
 <div id="phoneChip"></div>
 <div id="sound">🔇 Click to turn on sound</div>
 <div id="results"><h2>STEEL CHALLENGE</h2><div class="best" id="bestLine"></div><table id="resTable"></table><p>Tap START on your phone (or press Space) to go again</p></div>
-<div id="keys">Mouse aim + click fire · R reload · M mode · 1-4 distance · B bring target · N new target · Space start steel · T target cam · Q QR · F fullscreen · v1</div>
+<div id="keys">Mouse aim + click fire · R reload · M mode · 1-4 distance · B bring target · N new target · Space start steel · T target cam · Q QR · F fullscreen · v3</div>
 <button id="fsBtn" title="Fullscreen (F)">⛶ Fullscreen</button>
 
 <script src="./vendor/qrcode.js"></script>

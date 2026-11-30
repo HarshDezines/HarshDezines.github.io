@@ -11,9 +11,10 @@
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; touch-action:none; }
   html,body { position:fixed; inset:0; margin:0; background:#0b0d10; color:var(--ink); font-family:-apple-system,system-ui,Roboto,"Segoe UI",sans-serif; overflow:hidden; overscroll-behavior:none; }
   #app { position:fixed; inset:0; display:flex; flex-direction:column; padding:calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 12px); gap:10px; }
-  #top { display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--dim); }
+  #top { display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--dim); gap:8px; }
   #status b { color:#22e07a; } #status.bad b { color:#ff3b3b; }
   #me { padding:4px 12px; border-radius:14px; font-weight:900; font-style:italic; letter-spacing:.08em; font-size:13px; color:#fff; background:#2a2f37; }
+  #fs { flex:none; padding:5px 10px; font-size:11px; border-radius:10px; }
   #stats { display:flex; justify-content:space-between; align-items:flex-end; }
   #score .l, #ammoBox .l { font-size:11px; letter-spacing:.2em; color:var(--dim); font-weight:800; }
   #score .v { font-size:40px; font-weight:900; font-style:italic; line-height:1; font-variant-numeric:tabular-nums; }
@@ -24,7 +25,7 @@
   #rounds { display:flex; gap:2px; justify-content:flex-end; margin-top:4px; }
   #rounds i { width:4px; height:12px; border-radius:2px 2px 1px 1px; background:#d9b15a; } #rounds i.off { background:#262b33; }
   .row { display:flex; gap:8px; }
-  button { flex:1; background:#1a1f27; color:var(--ink); border:1px solid #2b333f; border-radius:12px; padding:12px 6px; font-size:13px; font-weight:800; letter-spacing:.06em; white-space:nowrap; }
+  button { flex:1; background:#1a1f27; color:var(--ink); border:1px solid #2b333f; border-radius:12px; padding:12px 6px; font-size:12.5px; font-weight:800; letter-spacing:.05em; white-space:nowrap; }
   button.on { background:var(--me); border-color:var(--me); color:#fff; }
   button:active { filter:brightness(1.5); }
   #trigger { flex:1; min-height:150px; border-radius:26px; position:relative; overflow:hidden;
@@ -33,29 +34,35 @@
   #trigger.fire { background:radial-gradient(circle at 50% 55%, #ffb36b, #a1261c 55%, #2a0e0e); border-color:#ffb36b; }
   #trigger.empty { background:radial-gradient(circle at 50% 55%, #2a2d33, #15171b 70%); border-color:#3b4049; }
   #trigger .big { font-size:30px; font-weight:900; letter-spacing:.24em; font-style:italic; }
-  #trigger .hint { font-size:12px; color:#d9a0a0; letter-spacing:.08em; text-align:center; padding:0 18px; line-height:1.4; }
+  #trigger .hint { font-size:12px; color:#d9a0a0; letter-spacing:.06em; text-align:center; padding:0 18px; line-height:1.4; }
   #trigger.empty .hint { color:var(--amber); }
   #cross { width:64px; height:64px; opacity:.75; }
   #pad { position:absolute; left:10px; top:10px; right:10px; height:44%; border-radius:16px; border:1px dashed #3b4049; display:none; align-items:center; justify-content:center; color:var(--dim); font-size:12px; letter-spacing:.1em; }
-  #overlay { position:fixed; inset:0; background:radial-gradient(circle at 50% 35%, #1b222d, #07090c); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; text-align:center; padding:28px; z-index:10; }
+  .screen { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; text-align:center; padding:28px; }
+  #overlay { background:radial-gradient(circle at 50% 35%, #1b222d, #07090c); z-index:10; }
   #overlay h1 { margin:0; font-size:34px; font-style:italic; letter-spacing:.02em; }
   #overlay p { margin:0; color:var(--dim); max-width:420px; line-height:1.5; font-size:15px; }
-  #overlay svg { width:220px; }
   #go { flex:none; font-size:19px; padding:16px 34px; background:#ff4040; border:none; color:#fff; border-radius:16px; letter-spacing:.1em; }
-  #calib { position:fixed; inset:0; background:rgba(7,9,12,.94); display:none; flex-direction:column; align-items:center; justify-content:center; gap:20px; text-align:center; padding:30px; z-index:9; }
-  #calib h2 { margin:0; font-style:italic; font-size:26px; }
-  #calib p { margin:0; color:var(--dim); line-height:1.5; max-width:360px; }
-  #calib button { flex:none; padding:18px 40px; font-size:18px; background:var(--me); border:none; color:#fff; }
-  #warn { position:fixed; left:12px; right:12px; bottom:calc(env(safe-area-inset-bottom) + 14px); background:#3a2a10; color:#ffd58a; padding:10px 14px; border-radius:12px; font-size:13px; display:none; z-index:5; text-align:center; }
+  #calib { background:radial-gradient(circle at 50% 60%, #2a1315, #08090c 75%); display:none; z-index:9; }
+  #calib .step { font-size:13px; letter-spacing:.24em; color:var(--dim); font-weight:800; }
+  #calib h2 { margin:0; font-style:italic; font-size:30px; }
+  #calib p { margin:0; color:#c9cfd8; line-height:1.5; max-width:340px; font-size:15px; }
+  #calib .tap { margin-top:10px; width:210px; height:210px; border-radius:50%; border:3px solid var(--me); display:flex; align-items:center; justify-content:center;
+                font-weight:900; letter-spacing:.2em; font-size:16px; box-shadow:0 0 60px rgba(255,64,64,.25) inset; }
+  #calib.flash .tap { background:var(--me); }
+  #calErr { color:var(--amber) !important; min-height:20px; font-size:14px !important; }
+  #calCancel { flex:none; padding:10px 24px; margin-top:6px; }
+  #dots { display:flex; gap:8px; } #dots i { width:10px; height:10px; border-radius:50%; background:#2b333f; } #dots i.done { background:var(--me); } #dots i.cur { background:#fff; }
+  #warn { position:fixed; left:12px; right:12px; bottom:calc(env(safe-area-inset-bottom) + 14px); background:#3a2a10; color:#ffd58a; padding:10px 14px; border-radius:12px; font-size:13px; display:none; z-index:20; text-align:center; }
   #ver { position:fixed; right:8px; bottom:2px; font-size:10px; color:#3a434f; }
-  #sw { position:absolute; opacity:0; pointer-events:none; left:-100px; }
+  #sw { position:absolute; opacity:0; pointer-events:none; left:-100px; top:0; }
 </style>
 <script src="./vendor/peerjs.min.js"></script>
 <script src="./vendor/mqtt.min.js"></script>
 </head>
 <body>
 <div id="app">
-  <div id="top"><div id="status">Connecting…</div><div id="me">PISTOL</div></div>
+  <div id="top"><div id="status">Connecting…</div><div style="display:flex;gap:8px;align-items:center"><button id="fs">FULL</button><div id="me">PISTOL</div></div></div>
   <div id="stats">
     <div id="score"><div class="l" id="scoreL">SCORE</div><div class="v" id="scoreV">0</div><div class="s" id="scoreS">–</div></div>
     <div id="ammoBox"><div class="l">9MM</div><div class="v" id="ammoV">15<small> / 15</small></div><div id="rounds"></div></div>
@@ -63,77 +70,180 @@
   <div class="row"><button id="mPaper" class="on">PAPER</button><button id="mSteel">STEEL</button></div>
   <div class="row" id="paperRow"><button id="dist">DIST 10 M</button><button id="bring">BRING</button><button id="newt">NEW TARGET</button></div>
   <div class="row" id="steelRow" style="display:none"><button id="start">START 45s ROUND</button></div>
-  <div class="row"><button id="center">CENTRE</button><button id="sens">SENS ×1.15</button><button id="reload">RELOAD</button><button id="fs">FULL</button></div>
+  <div class="row"><button id="calBtn">CALIBRATE</button><button id="zeroBtn">QUICK ZERO</button><button id="xhair">CROSSHAIR</button><button id="reload">RELOAD</button></div>
   <div id="trigger">
     <svg id="cross" viewBox="-32 -32 64 64"><circle r="20" fill="none" stroke="#ff7b7b" stroke-width="2.5"/><circle r="3" fill="#ff7b7b"/><path d="M0 -31V-24M0 31V24M-31 0H-24M31 0H24" stroke="#ff7b7b" stroke-width="2.5"/></svg>
     <div class="big" id="trigBig">FIRE</div>
-    <div class="hint" id="trigHint">Tap anywhere here to shoot · point the phone at the floor to reload</div>
+    <div class="hint" id="trigHint">Tap anywhere here to shoot · aim at the floor to reload</div>
     <div id="pad">DRAG HERE TO AIM</div>
   </div>
 </div>
 <label id="sw"><input type="checkbox" switch id="swi"></label>
 
-<div id="overlay">
+<div id="overlay" class="screen">
   <h1>PHONE RANGE</h1>
-  <svg viewBox="0 0 220 120"><rect x="20" y="62" width="130" height="34" rx="9" fill="#1a1f27" stroke="#3b4049" stroke-width="2" transform="rotate(-6 85 79)"/>
-    <path d="M150 66 L212 60" stroke="#ff4040" stroke-width="2.5" stroke-dasharray="5 5"/><circle cx="212" cy="60" r="5" fill="#ff4040"/>
-    <text x="70" y="40" fill="#7c8796" font-size="13" font-family="system-ui">top edge → screen</text></svg>
-  <p>Hold your phone flat, screen up, with the top edge pointing at the laptop, like a TV remote. Tap the red area to fire. Point it at the floor to reload.</p>
+  <p>Hold the phone however you'll play, with your clip-on sights or without. First you'll zero your sights on the laptop screen: line up on each dot, pull the trigger (6 taps).</p>
   <button id="go">PICK UP PISTOL</button>
   <p style="font-size:13px">Keep the screen on. Sound plays from the laptop.</p>
 </div>
-<div id="calib">
-  <h2>Zero your sights</h2>
-  <p>Point the top of your phone at the <b>centre of the laptop screen</b> and tap the button. Re-do it any time with CENTRE.</p>
-  <button id="calibBtn">SET CENTRE</button>
+<div id="calib" class="screen">
+  <div class="step" id="calStep">ZEROING · 1 / 6</div>
+  <div id="dots"></div>
+  <h2 id="calTitle">Aim at the CENTRE dot</h2>
+  <p id="calText">Hold the phone exactly how you'll shoot. Line your sights up on the dot on the laptop, hold steady, then tap anywhere.</p>
+  <div class="tap">PULL TRIGGER</div>
+  <p id="calErr"></p>
+  <button id="calCancel">CANCEL</button>
 </div>
 <div id="warn"></div>
-<div id="ver">v1</div>
+<div id="ver">v3</div>
 
 <script>
 (() => {
   const $ = id => document.getElementById(id);
   const D2R = Math.PI / 180;
-  const wrap = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-  // ---------- aim from device orientation ----------
-  // The phone's top edge (device +Y) is the barrel. Its direction in the earth frame doesn't depend on roll.
-  let heading = 0, elev = 0, haveOri = false, h0 = null, e0 = 0;
-  let yaw = 0, pitch = 0, touchAim = false;
-  const hist = [];          // recent aim samples, so a shot uses the aim from just before the thumb tap jolts the phone
+  // ---------- quaternions [x,y,z,w] ----------
+  const qmul = (a, b) => [a[3]*b[0] + a[0]*b[3] + a[1]*b[2] - a[2]*b[1], a[3]*b[1] - a[0]*b[2] + a[1]*b[3] + a[2]*b[0],
+                          a[3]*b[2] + a[0]*b[1] - a[1]*b[0] + a[2]*b[3], a[3]*b[3] - a[0]*b[0] - a[1]*b[1] - a[2]*b[2]];
+  const qinv = q => [-q[0], -q[1], -q[2], q[3]];
+  const qrot = (q, v) => { const p = qmul(qmul(q, [v[0], v[1], v[2], 0]), qinv(q)); return [p[0], p[1], p[2]]; };
+  const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
+  function eulerQ(a, b, g) {   // W3C device orientation: R = Rz(alpha) Rx(beta) Ry(gamma), device -> earth
+    const ha = a * D2R / 2, hb = b * D2R / 2, hg = g * D2R / 2;
+    return qmul(qmul([0, 0, Math.sin(ha), Math.cos(ha)], [Math.sin(hb), 0, 0, Math.cos(hb)]), [0, Math.sin(hg), 0, Math.cos(hg)]);
+  }
+
+  // ---------- orientation ----------
+  let q = null, haveOri = false;
+  const hist = [];   // recent orientations, so captures/shots use the pose from just before the thumb jolts the phone
   function onOri(e) {
     if (e.alpha === null || e.beta === null) return;
-    const a = e.alpha * D2R, b = e.beta * D2R;
-    const vx = -Math.cos(b) * Math.sin(a), vy = Math.cos(a) * Math.cos(b), vz = Math.sin(b);
-    heading = Math.atan2(vx, vy); elev = Math.asin(Math.max(-1, Math.min(1, vz)));
+    let n = eulerQ(e.alpha, e.beta, e.gamma || 0);
+    if (q && dot4(n, q) < 0) n = n.map(v => -v);
+    q = n;
     if (!haveOri) { haveOri = true; $('warn').style.display = 'none'; }
-    if (h0 === null) { h0 = heading; e0 = elev; }
-  }
-  function recenter() { if (haveOri) { h0 = heading; e0 = elev; } else { yaw = pitch = 0; } buzz([15, 40, 15]); }
-  function aimTick() {
-    if (haveOri && h0 !== null) { yaw = wrap(heading - h0); pitch = elev - e0; }
     const t = performance.now();
-    hist.push({ t, y: yaw, p: pitch }); while (hist.length && t - hist[0].t > 400) hist.shift();
+    hist.push({ t, q }); while (hist.length && t - hist[0].t > 500) hist.shift();
   }
-  function aimBefore(ms) {
-    const t = performance.now() - ms; let sy = 0, sp = 0, n = 0;
-    for (const s of hist) if (s.t >= t - 50 && s.t <= t) { sy += s.y; sp += s.p; n++; }
-    return n ? [sy / n, sp / n] : [yaw, pitch];
+  const dot4 = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2] + a[3]*b[3];
+  function poseBefore(ms0, ms1) {   // average orientation in [now-ms1, now-ms0]
+    const t = performance.now(); let s = [0, 0, 0, 0], ref = null;
+    for (const h of hist) if (h.t >= t - ms1 && h.t <= t - ms0) { ref = ref || h.q; const k = dot4(h.q, ref) < 0 ? -1 : 1; for (let i = 0; i < 4; i++) s[i] += h.q[i] * k; }
+    if (!ref) return q;
+    const n = Math.hypot(...s); return s.map(v => v / n);
   }
 
-  // ---------- haptics ----------
-  const sw = $('sw');
-  function buzz(p) {
-    if (navigator.vibrate) { try { navigator.vibrate(p); } catch (e) {} return; }
-    try { sw.click(); } catch (e) {}   // iOS 18+: toggling a switch gives a haptic tick
+  // ---------- zeroing ----------
+  // Grip-independent: we never assume which way the phone "points". From the TOP->BOTTOM swing we find the world's
+  // left-right axis (and so the direction to the screen); yaw is turning about gravity, pitch is tilting about that axis.
+  // Then each dot's known screen position fits a mapping, so lined-up sights = bullet on that spot.
+  const CAL = [[0, 0, 'CENTRE'], [0, 0, 'CENTRE', 'cant'], [0.72, 0, 'RIGHT'], [-0.72, 0, 'LEFT'], [0, 0.62, 'TOP'], [0, -0.62, 'BOTTOM']];
+  let cal = null, off = [0, 0];
+  try { const s = JSON.parse(sessionStorage.getItem('sr_cal') || 'null'); if (s) { cal = s.cal; off = s.off; } } catch (e) {}
+  let mode = 'idle', step = 0, caps = [];   // mode: idle | cal | zero | play
+  const cross = (a, b) => [a[1]*b[2] - a[2]*b[1], a[2]*b[0] - a[0]*b[2], a[0]*b[1] - a[1]*b[0]];
+  const nrm = v => { const n = Math.hypot(...v); return v.map(x => x / n); };
+  const rotAxis = (q1, q0) => { let r = qmul(q1, qinv(q0)); if (r[3] < 0) r = r.map(v => -v); const s = Math.hypot(r[0], r[1], r[2]); return { ang: 2 * Math.atan2(s, r[3]), ax: s > 1e-9 ? [r[0] / s, r[1] / s, r[2] / s] : [0, 0, 1] }; };
+  // where the barrel points (world) for orientation qq, projected onto the (vertical) screen plane
+  function proj(qq, c) {
+    const d = qrot(qmul(qq, qinv(c.qC)), c.d0), dn = Math.max(dot(d, c.n), 0.12);
+    return [dot(d, c.h) / dn, d[2] / dn, Math.asin(clamp(d[2], -1, 1))];
   }
+  function fit(xs, ys) {
+    const n = xs.length, mx = xs.reduce((a, b) => a + b) / n, my = ys.reduce((a, b) => a + b) / n;
+    let sxy = 0, sxx = 0; for (let i = 0; i < n; i++) { sxy += (xs[i] - mx) * (ys[i] - my); sxx += (xs[i] - mx) ** 2; }
+    const k = sxy / sxx; return { k, c: my - k * mx };
+  }
+  function solve(P) {
+    const [qC, qK, qR, qL, qT, qB] = P;
+    // 1) the cant: twisting the gun with the sights held on one dot rotates it about the barrel, so that axis IS the barrel
+    const K = rotAxis(qK, qC);
+    if (K.ang < 12 * D2R) return { err: 'Step 2: twist (cant) the gun further, about 30° sideways, keeping the sights on the dot.' };
+    let d0 = K.ax;
+    // 2) the TOP->BOTTOM swing tilts the barrel down about its left-right axis; use it to point d0 at the screen, not away
+    const TB = rotAxis(qB, qT);
+    if (TB.ang < 2.5 * D2R) return { err: 'TOP and BOTTOM were too close together. Put the sights right on each dot.' };
+    if (dot(TB.ax, cross(d0, [0, 0, 1])) > 0) d0 = d0.map(v => -v);
+    if (Math.abs(d0[2]) > 0.85) return { err: 'The barrel looked almost straight up or down. Stand facing the laptop and try again.' };
+    const n = nrm([d0[0], d0[1], 0]), h = nrm(cross(d0, [0, 0, 1]));
+    const c = { qC, d0, n, h };
+    const M = P.map(p => proj(p, c));
+    if (Math.abs(M[2][0] - M[3][0]) < 0.04) return { err: 'LEFT and RIGHT were too close together. Put the sights right on each dot.' };
+    const fx = fit([0, 1, 2, 3].map(i => M[i][0]), [0, 1, 2, 3].map(i => CAL[i][0]));
+    const fy = fit([0, 1, 4, 5].map(i => M[i][1]), [0, 1, 4, 5].map(i => CAL[i][1]));
+    return { ...c, kx: fx.k, cx: fx.c, ky: fy.k, cy: fy.c };
+  }
+  function rawNdc(qq) {
+    const [u, v, el] = proj(qq, cal);
+    return [cal.kx * u + cal.cx, cal.ky * v + cal.cy, el];
+  }
+  let ax = 0, ay = 0, aPitch = 0, touchAim = false;
+  function aimTick() {
+    if (cal && q && !touchAim) { const r = rawNdc(q); ax = r[0] - off[0]; ay = r[1] - off[1]; aPitch = r[2]; }
+  }
+  function aimBefore() {
+    if (!cal || touchAim) return [ax, ay];
+    const r = rawNdc(poseBefore(50, 170)); return [r[0] - off[0], r[1] - off[1]];
+  }
+
+  function startCal(kind) {
+    if (!haveOri) { warn('No motion sensor data yet. Open this on your phone over the https link.'); return; }
+    mode = kind; step = 0; caps = []; $('calErr').textContent = '';
+    $('calCancel').style.display = cal ? '' : 'none';
+    $('calib').style.display = 'flex'; showStep();
+  }
+  function showStep() {
+    if (mode === 'zero') {
+      $('calStep').textContent = 'QUICK ZERO'; $('dots').innerHTML = '';
+      $('calTitle').textContent = 'Aim at the CENTRE dot';
+      $('calText').textContent = 'Line your sights up on the dot in the middle of the laptop screen, hold steady, then tap anywhere.';
+      return;
+    }
+    $('calStep').textContent = `ZEROING · ${step + 1} / ${CAL.length}`;
+    $('dots').innerHTML = CAL.map((_, i) => `<i class="${i < step ? 'done' : i === step ? 'cur' : ''}"></i>`).join('');
+    const cant = CAL[step][3] === 'cant';
+    $('calTitle').textContent = cant ? 'Now TWIST the gun' : `Aim at the ${CAL[step][2]} dot`;
+    $('calText').textContent = step === 0 ? 'Hold the phone exactly how you\'ll shoot. Line your sights up on the dot on the laptop, hold steady, then tap anywhere.'
+      : cant ? 'Keep the sights on the CENTRE dot and roll the gun about 30° to one side (cant it), hold, tap.'
+      : 'Back to your normal grip. Move only the gun, not your feet. Sights on the dot, hold steady, tap.';
+  }
+  function calTap() {
+    const pose = poseBefore(60, 260);
+    $('calib').classList.add('flash'); setTimeout(() => $('calib').classList.remove('flash'), 120);
+    hapticShot();
+    if (mode === 'zero') {
+      if (cal) { const r = rawNdc(pose); off = [r[0], r[1]]; save(); }
+      endCal(true); return;
+    }
+    caps.push(pose); step++;
+    if (step < CAL.length) { showStep(); return; }
+    const res = solve(caps);
+    if (res.err) { $('calErr').textContent = res.err; step = 0; caps = []; showStep(); buzz([200]); event('calfail'); return; }
+    cal = res; off = [0, 0]; save();
+    endCal(true);
+  }
+  function endCal(ok) {
+    $('calib').style.display = 'none'; mode = 'play';
+    if (ok) { buzz([40, 70, 40]); event('caldone'); }
+  }
+  function save() { try { sessionStorage.setItem('sr_cal', JSON.stringify({ cal, off })); } catch (e) {} }
+  $('calib').addEventListener('pointerdown', e => { if (e.target.id === 'calCancel') return; calTap(); });
+  $('calCancel').onclick = () => endCal(false);
+
+  // ---------- haptics ----------
+  // Android: real vibration. iPhone Safari has no vibration API; on iOS 18+ toggling a hidden switch gives a haptic tick.
+  const sw = $('sw'), canVibrate = typeof navigator.vibrate === 'function';
+  function buzz(p) { if (canVibrate) { try { navigator.vibrate(p); } catch (e) {} } else { try { sw.click(); } catch (e) {} } }
+  function hapticShot() { buzz([55, 25, 25]); }
 
   // ---------- connection (same as Phone Racer) ----------
   const ROOM = location.hash.slice(1).toLowerCase().replace(/[^a-z0-9]/g, '');
   const ID = (() => { let v = null; try { v = sessionStorage.getItem('sr_id'); } catch (e) {} if (!v) v = Math.random().toString(36).slice(2, 10); try { sessionStorage.setItem('sr_id', v); } catch (e) {} return v; })();
   const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }] };
   let peer = null, conn = null, mq = null, lastFromGame = -1e9, tickN = 0;
-  let shots = 0, fy = 0, fp = 0, evN = 0; const evs = [];
+  let shots = 0, fx = 0, fy = 0, evN = 0; const evs = [];
   function event(name) { evN++; evs.push([evN, name, performance.now()]); }
   let hud = { ammo: 15, mag: 15, rl: 0 };
   function handle(m) {
@@ -141,7 +251,6 @@
     lastFromGame = performance.now();
     if (m.type === 'hud') applyHud(m);
     else if (m.type === 'buzz') buzz(m.p);
-    else if (m.type === 'empty') { buzz([10]); }
     else if (m.type === 'full') { $('me').textContent = m.text; }
   }
   function connectPeer() {
@@ -170,7 +279,9 @@
     tickN++;
     const t = performance.now();
     while (evs.length && t - evs[0][2] > 600) evs.shift();
-    const msg = { id: ID, y: +yaw.toFixed(4), p: +pitch.toFixed(4), f: shots, fy: +fy.toFixed(4), fp: +fp.toFixed(4) };
+    const msg = { id: ID, x: +ax.toFixed(4), y: +ay.toFixed(4), f: shots, fx: +fx.toFixed(4), fy: +fy.toFixed(4) };
+    if (mode === 'cal') msg.cs = [CAL[step][0], CAL[step][1], step + 1, CAL.length, 'cal'];
+    else if (mode === 'zero') msg.cs = [0, 0, 1, 1, 'zero'];
     if (evs.length) msg.ev = evs.map(e => [e[0], e[1]]);
     if (conn && conn.open) { try { conn.send(msg); return; } catch (e) {} }
     const urgent = shots !== lastSentShots || evN !== lastSentEv;
@@ -195,12 +306,13 @@
     $('paperRow').style.display = m.mode === 'paper' ? 'flex' : 'none'; $('steelRow').style.display = m.mode === 'steel' ? 'flex' : 'none';
     $('dist').textContent = m.dist === 'BRING' ? 'DIST –' : `DIST ${m.dist} M`;
     $('bring').textContent = m.dist === 'BRING' ? 'SEND BACK' : 'BRING';
-    $('sens').textContent = `SENS ×${m.sens}`;
+    $('xhair').textContent = m.xh ? 'CROSSHAIR ON' : 'CROSSHAIR OFF';
+    $('xhair').classList.toggle('on', !!m.xh);
     $('start').textContent = m.st === 'run' ? 'ROUND RUNNING…' : m.st === 'count' ? 'STANDBY…' : 'START 45s ROUND';
     const empty = m.ammo === 0 || m.rl;
     $('trigger').classList.toggle('empty', !!empty);
     $('trigBig').textContent = m.rl ? 'RELOADING' : m.ammo === 0 ? 'EMPTY' : 'FIRE';
-    $('trigHint').textContent = m.ammo === 0 && !m.rl ? 'Point the phone at the floor (or tap RELOAD)' : 'Tap anywhere here to shoot · point the phone at the floor to reload';
+    $('trigHint').textContent = m.ammo === 0 && !m.rl ? 'Aim at the floor (or tap RELOAD)' : 'Tap anywhere here to shoot · aim at the floor to reload';
   }
 
   // ---------- trigger ----------
@@ -208,37 +320,41 @@
   let flashT = 0;
   trig.addEventListener('pointerdown', e => {
     if (e.target.closest('#pad') && touchAim) return;
-    const [ay, ap] = aimBefore(70);
-    fy = ay; fp = ap; shots++;
-    if (hud.ammo > 0 && !hud.rl) { buzz([28]); hud.ammo--; trig.classList.add('fire'); clearTimeout(flashT); flashT = setTimeout(() => trig.classList.remove('fire'), 70); }
+    [fx, fy] = aimBefore(); shots++;
+    if (hud.ammo > 0 && !hud.rl) { hapticShot(); hud.ammo--; trig.classList.add('fire'); clearTimeout(flashT); flashT = setTimeout(() => trig.classList.remove('fire'), 70); }
+    else buzz([12]);
     send();
   });
+  // iOS: a second tick on release makes the trigger feel like it breaks and resets
+  trig.addEventListener('pointerup', () => { if (!canVibrate) buzz(0); });
 
   // touch-drag aiming when no motion sensor is available
-  let dragId = null, dx0 = 0, dy0 = 0, y0 = 0, p0 = 0;
-  $('pad').addEventListener('pointerdown', e => { dragId = e.pointerId; dx0 = e.clientX; dy0 = e.clientY; y0 = yaw; p0 = pitch; $('pad').setPointerCapture(e.pointerId); e.stopPropagation(); });
-  $('pad').addEventListener('pointermove', e => { if (e.pointerId !== dragId) return; yaw = y0 + (e.clientX - dx0) * 0.0025; pitch = p0 - (e.clientY - dy0) * 0.0025; });
+  let dragId = null, dx0 = 0, dy0 = 0, x0 = 0, y0 = 0;
+  $('pad').addEventListener('pointerdown', e => { dragId = e.pointerId; dx0 = e.clientX; dy0 = e.clientY; x0 = ax; y0 = ay; $('pad').setPointerCapture(e.pointerId); e.stopPropagation(); });
+  $('pad').addEventListener('pointermove', e => { if (e.pointerId !== dragId) return; ax = clamp(x0 + (e.clientX - dx0) * 0.005, -1, 1); ay = clamp(y0 - (e.clientY - dy0) * 0.005, -1, 1); });
   ['pointerup', 'pointercancel'].forEach(t => $('pad').addEventListener(t, e => { if (e.pointerId === dragId) dragId = null; }));
 
-  // reload by pointing at the floor
+  // reload by aiming at the floor (uses the zeroed aim, so it works with any grip)
   let downSince = 0, reloadArmed = true;
   setInterval(() => {
-    if (!haveOri) return;
+    if (!cal || mode !== 'play') return;
     const t = performance.now();
-    if (elev < -55 * D2R) { if (!downSince) downSince = t; if (reloadArmed && t - downSince > 220) { reloadArmed = false; if (hud.ammo < hud.mag) { event('reload'); buzz([20, 60, 20, 60, 40]); } } }
-    else { downSince = 0; if (elev > -35 * D2R) reloadArmed = true; }
+    if (aPitch < -55 * D2R) { if (!downSince) downSince = t; if (reloadArmed && t - downSince > 220) { reloadArmed = false; if (hud.ammo < hud.mag) { event('reload'); buzz([20, 60, 20, 60, 40]); } } }
+    else { downSince = 0; if (aPitch > -35 * D2R) reloadArmed = true; }
   }, 30);
 
   // ---------- buttons ----------
   const tap = (id, fn) => $(id).addEventListener('click', fn);
   tap('mPaper', () => event('paper')); tap('mSteel', () => event('steel'));
   tap('dist', () => event('dist')); tap('bring', () => event('bring')); tap('newt', () => event('new'));
-  tap('start', () => event('start')); tap('sens', () => event('sens')); tap('reload', () => { event('reload'); buzz([20, 60, 20]); });
-  tap('center', recenter);
+  tap('start', () => event('start')); tap('xhair', () => event('xhair')); tap('reload', () => { event('reload'); buzz([20, 60, 20]); });
+  tap('calBtn', () => startCal('cal'));
+  tap('zeroBtn', () => cal ? startCal('zero') : startCal('cal'));
+  function warn(t) { $('warn').textContent = t; $('warn').style.display = 'block'; setTimeout(() => $('warn').style.display = 'none', 5000); }
   async function goFullscreen() {
     const el = document.documentElement;
     try { if (!document.fullscreenElement) await (el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : el.webkitRequestFullscreen()); } catch (e) {}
-    try { await screen.orientation.lock('portrait-primary'); } catch (e) {}
+    try { await screen.orientation.lock(screen.orientation.type); } catch (e) {}
   }
   tap('fs', goFullscreen);
   document.addEventListener('fullscreenchange', () => { $('fs').style.display = document.fullscreenElement ? 'none' : ''; });
@@ -251,25 +367,25 @@
       if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') await DeviceOrientationEvent.requestPermission();
     } catch (e) {}
     window.addEventListener('deviceorientation', onOri);
+    buzz([30]);
     await goFullscreen();
     try { if ('wakeLock' in navigator) { let wl = await navigator.wakeLock.request('screen');
       document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible') { try { wl = await navigator.wakeLock.request('screen'); } catch (e) {} } }); } } catch (e) {}
     $('overlay').style.display = 'none';
-    $('calib').style.display = 'flex';
-    setTimeout(() => {
-      if (!haveOri) {
-        touchAim = true; $('pad').style.display = 'flex';
-        $('warn').textContent = window.isSecureContext ? 'No motion sensor found. Drag in the dashed box to aim instead.' : 'Motion sensors need the https:// link. Drag in the dashed box to aim for now.';
-        $('warn').style.display = 'block'; setTimeout(() => $('warn').style.display = 'none', 6000);
-      }
-    }, 1500);
+    const waitStart = performance.now();
+    (function waitOri() {
+      if (haveOri) { cal = null; startCal('cal'); return; }
+      if (performance.now() - waitStart < 1500) { setTimeout(waitOri, 100); return; }
+      touchAim = true; mode = 'play'; $('pad').style.display = 'flex';
+      warn(window.isSecureContext ? 'No motion sensor found. Drag in the dashed box to aim instead.' : 'Motion sensors need the https:// link. Drag in the dashed box to aim for now.');
+    })();
   };
-  $('calibBtn').onclick = () => { recenter(); $('calib').style.display = 'none'; };
 
   if (!ROOM) {
     document.querySelector('#overlay p').textContent = 'Open the range on your laptop and scan the QR code it shows. That links this phone to that range.';
     $('go').style.display = 'none';
   } else { connectPeer(); connectRelay(); }
+  window.__aim = () => [+ax.toFixed(3), +ay.toFixed(3), mode, shots, +fx.toFixed(3), +fy.toFixed(3)];
   (function loop() { aimTick(); requestAnimationFrame(loop); })();
   setInterval(send, 16);
 })();
