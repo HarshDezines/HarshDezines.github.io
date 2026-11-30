@@ -947,7 +947,10 @@ function onEvent(p, e) {
   else if (e === 'start') startSteel();
   else if (e === 'xhair') { p.showRet = !p.showRet; showTag(p, p.showRet ? 'CROSSHAIR ON' : 'IRON SIGHTS ONLY', 1.4); }
   else if (e === 'caldone') { message('SIGHTS ZEROED', 'fire a few shots to check', 1.8); p.fy = new OneEuro(1.2, 3); p.fp = new OneEuro(1.2, 3); sBeep(1900, 0.12, 0.2); }
-  else if (e === 'calfail') { message('ZEROING FAILED', 'move further between the dots and try again', 2.2); }
+  else if (e.startsWith('calfail')) {
+    const why = { lr: 'LEFT and RIGHT looked like the same spot', tb: 'TOP and BOTTOM didn\'t look like a straight up/down tilt' }[e.split('_')[1]] || 'sensor reading was off';
+    message('ZEROING FAILED', why + ' · put the sights right on each dot and try again', 4);
+  }
   pushHud(p);
 }
 function startPeer() {
@@ -1091,7 +1094,7 @@ function calUpdate() {
   if (!any) return;
   const [, , step, total, kind] = any.cal;
   $('calTitle').textContent = kind === 'zero' ? 'QUICK ZERO' : `ZEROING SIGHTS · ${step} / ${total}`;
-  $('calSub').textContent = step === 2 && kind !== 'zero' ? 'Keep the sights on the dot and TWIST the gun ~30° sideways, then pull the trigger'
+  $('calSub').textContent = step === 2 && kind !== 'zero' ? 'Keep the sights on the dot and ROLL the gun sideways as far as is comfortable, then pull the trigger'
                                                        : 'Line your iron sights up on the dot, hold steady, pull the trigger';
 }
 setInterval(calUpdate, 100);

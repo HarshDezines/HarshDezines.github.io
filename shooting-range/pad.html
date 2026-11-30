@@ -100,7 +100,7 @@
   <button id="calCancel">CANCEL</button>
 </div>
 <div id="warn"></div>
-<div id="ver">v4</div>
+<div id="ver">v5</div>
 
 <script>
 (() => {
@@ -143,7 +143,7 @@
   // Grip-independent: we never assume which way the phone "points". From the TOP->BOTTOM swing we find the world's
   // left-right axis (and so the direction to the screen); yaw is turning about gravity, pitch is tilting about that axis.
   // Then each dot's known screen position fits a mapping, so lined-up sights = bullet on that spot.
-  const CAL = [[0, 0, 'CENTRE'], [0, 0, 'CENTRE', 'cant'], [0.72, 0, 'RIGHT'], [-0.72, 0, 'LEFT'], [0, 0.62, 'TOP'], [0, -0.62, 'BOTTOM']];
+  const CAL = [[0, 0, 'CENTRE'], [0, 0, 'CENTRE', 'cant'], [0.8, 0, 'RIGHT'], [-0.8, 0, 'LEFT'], [0, 0.72, 'TOP'], [0, -0.72, 'BOTTOM']];
   let cal = null, off = [0, 0];
   try { const s = JSON.parse(sessionStorage.getItem('sr_cal') || 'null'); if (s) { cal = s.cal; off = s.off; } } catch (e) {}
   let mode = 'idle', step = 0, caps = [];   // mode: idle | cal | zero | play
@@ -160,23 +160,33 @@
     let sxy = 0, sxx = 0; for (let i = 0; i < n; i++) { sxy += (xs[i] - mx) * (ys[i] - my); sxx += (xs[i] - mx) ** 2; }
     const k = sxy / sxx; return { k, c: my - k * mx };
   }
+  // Returns a zero, or { err, code } only if the dots really can't be told apart.
   function solve(P) {
     const [qC, qK, qR, qL, qT, qB] = P;
-    // 1) the cant: twisting the gun with the sights held on one dot rotates it about the barrel, so that axis IS the barrel
-    const K = rotAxis(qK, qC);
-    if (K.ang < 12 * D2R) return { err: 'Step 2: twist (cant) the gun further, about 30° sideways, keeping the sights on the dot.' };
-    let d0 = K.ax;
-    // 2) the TOP->BOTTOM swing tilts the barrel down about its left-right axis; use it to point d0 at the screen, not away
+    // A) TOP->BOTTOM swing: its rotation axis is the world's left-right axis, which tells us which way the screen is.
     const TB = rotAxis(qB, qT);
-    if (TB.ang < 2.5 * D2R) return { err: 'TOP and BOTTOM were too close together. Put the sights right on each dot.' };
-    if (dot(TB.ax, cross(d0, [0, 0, 1])) > 0) d0 = d0.map(v => -v);
-    if (Math.abs(d0[2]) > 0.85) return { err: 'The barrel looked almost straight up or down. Stand facing the laptop and try again.' };
+    if (TB.ang < 1.5 * D2R) return { code: 'tb', err: 'TOP and BOTTOM looked like the same spot. Put the sights right on each dot before tapping.' };
+    let hx = -TB.ax[0], hy = -TB.ax[1]; const hn = Math.hypot(hx, hy);
+    if (hn < 0.25) return { code: 'tb', err: 'Between TOP and BOTTOM the gun turned sideways instead of tilting. Tilt it straight up/down between those dots.' };
+    hx /= hn; hy /= hn;
+    const fH = [-hy, hx, 0];                       // horizontal direction towards the screen
+    // B) the twist on the centre dot rotates the gun about its barrel, so that axis is the exact barrel direction
+    //    (handles the screen being above/below eye level). If the twist was too small or odd, assume a level barrel.
+    let d0 = fH, usedCant = false;
+    const K = rotAxis(qK, qC);
+    if (K.ang > 10 * D2R) {
+      let k = K.ax; if (dot(k, fH) < 0) k = k.map(v => -v);
+      if (dot(nrm([k[0], k[1], 0]), fH) > Math.cos(40 * D2R) && Math.abs(k[2]) < 0.8) { d0 = k; usedCant = true; }
+    }
     const n = nrm([d0[0], d0[1], 0]), h = nrm(cross(d0, [0, 0, 1]));
-    const c = { qC, d0, n, h };
-    const M = P.map(p => proj(p, c));
-    if (Math.abs(M[2][0] - M[3][0]) < 0.04) return { err: 'LEFT and RIGHT were too close together. Put the sights right on each dot.' };
+    const c = { qC, d0, n, h, usedCant };
+    let M = P.map(p => proj(p, c));
+    if (M[4][1] < M[5][1]) { c.d0 = d0 = d0.map(v => -v); c.n = n.map(v => -v); c.h = h.map(v => -v); M = P.map(p => proj(p, c)); }
+    if (Math.abs(M[2][0] - M[3][0]) < 0.02) return { code: 'lr', err: 'LEFT and RIGHT looked like the same spot. Put the sights right on each dot before tapping.' };
+    if (Math.abs(M[4][1] - M[5][1]) < 0.02) return { code: 'tb', err: 'TOP and BOTTOM looked like the same spot. Put the sights right on each dot before tapping.' };
     const fx = fit([0, 1, 2, 3].map(i => M[i][0]), [0, 1, 2, 3].map(i => CAL[i][0]));
     const fy = fit([0, 1, 4, 5].map(i => M[i][1]), [0, 1, 4, 5].map(i => CAL[i][1]));
+    if (!isFinite(fx.k + fx.c + fy.k + fy.c)) return { code: 'x', err: 'Something went wrong reading the sensor. Try again, holding steady on each dot.' };
     return { ...c, kx: fx.k, cx: fx.c, ky: fy.k, cy: fy.c };
   }
   function rawNdc(qq) {
@@ -218,9 +228,9 @@
     $('dots').innerHTML = CAL.map((_, i) => `<i class="${i < step ? 'done' : i === step ? 'cur' : ''}"></i>`).join('');
     const cant = CAL[step][3] === 'cant';
     $('calTitle').textContent = cant ? 'Now TWIST the gun' : `Aim at the ${CAL[step][2]} dot`;
-    $('calText').textContent = step === 0 ? 'Hold the phone exactly how you\'ll shoot. Line your sights up on the dot on the laptop, hold steady, then tap anywhere.'
-      : cant ? 'Keep the sights on the CENTRE dot and roll the gun about 30° to one side (cant it), hold, tap.'
-      : 'Back to your normal grip. Move only the gun, not your feet. Sights on the dot, hold steady, tap.';
+    $('calText').textContent = step === 0 ? 'Stand where you\'ll play and hold the phone exactly how you\'ll shoot. Line your sights up on the dot on the screen, hold steady, then tap anywhere.'
+      : cant ? 'Keep the sights on the CENTRE dot and roll the gun sideways as far as you comfortably can (like tilting a pistol gangster-style), hold, tap.'
+      : 'Back to your normal grip. Stay in the same spot, move only the gun. Sights on the dot, hold steady, tap.';
   }
   function calTap() {
     const pose = poseBefore(60, 260);
@@ -233,7 +243,7 @@
     caps.push(pose); step++;
     if (step < CAL.length) { showStep(); return; }
     const res = solve(caps);
-    if (res.err) { $('calErr').textContent = res.err; step = 0; caps = []; showStep(); buzz([200]); event('calfail'); return; }
+    if (res.err) { $('calErr').textContent = res.err; step = 0; caps = []; showStep(); buzz([200]); event('calfail_' + (res.code || 'x')); return; }
     cal = res; off = [0, 0]; save();
     endCal(true);
   }
