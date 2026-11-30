@@ -473,6 +473,92 @@ function buildCar(model, paint) {
   return { root, model: m, wheels, body, glass: glassMesh, sw, swBase: sw ? sw.quaternion.clone() : null, swAxis };
 }
 
+/* -------------------------------------------------------- driver's hands */
+// Gloved hands gripping the rim at 9 and 3 o'clock. They live inside the steering wheel node, so they
+// turn with it; forearms stretch from each wrist to an elbow fixed in the car, like a seated driver.
+const RIM_R = 0.166, RIM_Y = 0.008, DRIVER_Y = -1; // driver sits on the wheel's -Y side
+function buildHands(car) {
+  if (!car.sw) return null;
+  const glove = new THREE.MeshStandardMaterial({ color: 0x1b1c1f, roughness: 0.62, metalness: 0.05 });
+  const accent = new THREE.MeshStandardMaterial({ color: 0xb30d14, roughness: 0.5 });
+  const sleeve = new THREE.MeshStandardMaterial({ color: 0x8e0b10, roughness: 0.8 });
+  const frame = new THREE.Group(); // same frame as the wheel meshes (tilted 20 deg inside the node)
+  frame.position.set(0, 0.015, 0.007); frame.quaternion.set(0.174, 0, 0, 0.985);
+  car.sw.add(frame);
+  const hands = [];
+  for (const side of [-1, 1]) { // -1: driver's left hand at 9 o'clock (+X is the car's left)
+    const h = new THREE.Group();
+    h.position.set(-side * RIM_R, RIM_Y, 0);
+    frame.add(h);
+    const sx = -side; // outward direction along X
+    // fingers: four curled segments wrapping round the rim tube from the driver side over the front
+    for (let k = 0; k < 4; k++) {
+      const len = [0.92, 1, 0.97, 0.85][k];
+      const f = new THREE.Mesh(new THREE.TorusGeometry(0.027, 0.0105, 8, 14, Math.PI * 1.35 * len), glove);
+      f.position.set(0, 0, (k - 1.5) * 0.021 + 0.004);
+      // start on the outer side, wrap toward the dashboard and back in toward the centre
+      f.rotation.z = sx > 0 ? -Math.PI * 0.55 : Math.PI * 1.55 - Math.PI * 1.35 * len;
+      if (sx < 0) f.rotation.z = Math.PI - (Math.PI * 1.35 * len) + Math.PI * 0.55;
+      h.add(f);
+    }
+    // back of the hand: a flattened ellipsoid lying on the outer/driver side of the rim
+    const back = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), glove);
+    back.scale.set(0.019, 0.052, 0.046);
+    back.position.set(sx * 0.014, DRIVER_Y * 0.03, -0.006); back.rotation.z = sx * -0.75;
+    h.add(back);
+    // knuckle ridge where the fingers fold over the rim
+    const kn = new THREE.Mesh(new THREE.CapsuleGeometry(0.012, 0.062, 4, 10), glove);
+    kn.position.set(sx * 0.024, -DRIVER_Y * 0.012, 0); kn.rotation.x = Math.PI / 2;
+    h.add(kn);
+    // thumb hooked round the inner edge of the rim, resting toward the spoke
+    const th1 = new THREE.Mesh(new THREE.CapsuleGeometry(0.0105, 0.026, 4, 8), glove);
+    th1.position.set(-sx * 0.006, DRIVER_Y * 0.03, 0.026); th1.rotation.set(0, 0, sx * 1.25);
+    h.add(th1);
+    const th2 = new THREE.Mesh(new THREE.CapsuleGeometry(0.0095, 0.022, 4, 8), glove);
+    th2.position.set(-sx * 0.026, DRIVER_Y * 0.018, 0.028); th2.rotation.set(0, 0, sx * 1.9);
+    h.add(th2);
+    // red stripe across the back of the glove
+    const st = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.05, 0.012), accent);
+    st.position.set(sx * 0.03, DRIVER_Y * 0.046, -0.012); st.rotation.z = sx * -0.75; h.add(st);
+    // wrist cuff
+    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.028, 0.05, 14), glove);
+    cuff.position.set(sx * 0.045, DRIVER_Y * 0.075, -0.024); cuff.rotation.set(0, 0, sx * 0.75);
+    h.add(cuff);
+    const wrist = new THREE.Object3D(); wrist.position.set(sx * 0.06, DRIVER_Y * 0.095, -0.03); h.add(wrist);
+    const fore = new THREE.Mesh(new THREE.CapsuleGeometry(0.027, 1, 6, 12), sleeve);
+    const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 1, 6, 12), sleeve);
+    car.root.add(fore, upper);
+    hands.push({ side, wrist, fore, upper,
+      elbow: new THREE.Vector3(0.36 + side * 0.27, 0.66, -0.36),
+      shoulder: new THREE.Vector3(0.36 + side * 0.21, 1.02, -0.62) });
+  }
+  [frame, ...hands.flatMap(h => [h.fore, h.upper])].forEach(o => o.traverse(c => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } }));
+  return hands;
+}
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
+function placeLimb(mesh, a, b, radius) {
+  const len = a.distanceTo(b);
+  mesh.position.copy(a).add(b).multiplyScalar(0.5);
+  mesh.quaternion.setFromUnitVectors(_up, _b.copy(b).sub(a).normalize());
+  mesh.scale.set(1, Math.max(0.01, len - radius * 2), 1);
+}
+function updateHands(car, steer) {
+  if (!car.hands) return;
+  car.root.updateMatrixWorld(true);
+  for (const h of car.hands) {
+    if (!h.rest) { // wrist position with the wheel straight, measured once
+      const q = car.sw.quaternion.clone(); car.sw.quaternion.copy(car.swBase); car.root.updateMatrixWorld(true);
+      h.rest = car.root.worldToLocal(h.wrist.getWorldPosition(new THREE.Vector3()));
+      car.sw.quaternion.copy(q); car.root.updateMatrixWorld(true);
+    }
+    car.root.worldToLocal(h.wrist.getWorldPosition(_a));
+    // the elbow follows the wrist part of the way, so arms swing with the turn instead of crossing the wheel
+    const e = h.elbow.clone().addScaledVector(_b.copy(_a).sub(h.rest), 0.6);
+    placeLimb(h.fore, _a, e.clone(), 0.027);
+    placeLimb(h.upper, e, h.shoulder, 0.045);
+  }
+}
+
 /* ------------------------------------------------------------ physics */
 const GEAR_TOP = [0, 72, 112, 152, 192, 232, 272, 322].map(k => k / 3.6);
 const GEAR_PULL = [0, 1.0, 0.86, 0.72, 0.6, 0.5, 0.41, 0.33];
@@ -954,7 +1040,7 @@ function updateCamera(dt) {
 const STEER_WHEEL_SIGN = 1;
 const _sq = new THREE.Quaternion();
 function poseCar(c, x, y, z, yaw, pitch, roll, spin, steer, braking, wheelTurn = 0) {
-  if (c.sw) c.sw.quaternion.copy(c.swBase).multiply(_sq.setFromAxisAngle(c.swAxis, wheelTurn * STEER_WHEEL_SIGN * 2.1));
+  if (c.sw) c.sw.quaternion.copy(c.swBase).multiply(_sq.setFromAxisAngle(c.swAxis, wheelTurn * STEER_WHEEL_SIGN * 1.6));
   c.root.position.set(x, y, z);
   c.root.rotation.order = 'YXZ';
   c.root.rotation.set(pitch, yaw, roll);
@@ -1057,6 +1143,7 @@ function render(dt) {
   const ctl = lastCtl, held = lastHeld, racing = state === 'race' || state === 'finished', raw = { gas: lastRawGas };
   // ---- visuals
   if (playerCar) poseCar(playerCar, player.x, player.y, player.z, player.yaw, player.pitch, player.roll, player.wheelSpin, player.steer, ctl.brake > 0 && racing, ctl.steer);
+  if (playerCar) updateHands(playerCar, ctl.steer);
   for (const a of ais) poseCar(a.car, a.x, a.y, a.z, a.yaw, a.pitch, 0, a.wheelSpin, (a.targetLat - a.lat) * -0.05, a.brakeOn);
   sunLight.position.set(player.x + sun.x * 150, player.y + sun.y * 150, player.z + sun.z * 150);
   sunLight.target.position.set(player.x, player.y, player.z);
@@ -1090,6 +1177,7 @@ loader.load('./assets/ferrari.glb', gltf => {
   setBar(0.9);
   const model = gltf.scene.children[0];
   playerCar = buildCar(model, PAINTS[0].color);
+  playerCar.hands = buildHands(playerCar);
   for (let k = 1; k < PAINTS.length; k++) {
     ais.push({ name: PAINTS[k].name, paint: PAINTS[k].color, car: buildCar(model, PAINTS[k].color), s: 0, lat: 0, targetLat: 0, v: 0, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, skill: 0.92 });
   }

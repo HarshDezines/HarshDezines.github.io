@@ -48,7 +48,7 @@
   <div class="pedal" id="brake"><span class="ico">■</span>BRAKE</div>
   <div id="mid">
     <div id="status">Connecting…</div>
-    <div style="position:absolute;bottom:4px;right:6px;font-size:10px;color:#3a434f">v6</div>
+    <div style="position:absolute;bottom:4px;right:6px;font-size:10px;color:#3a434f">v7</div>
     <div id="wheelWrap">
       <svg id="wheel" viewBox="-100 -100 200 200">
         <defs>
@@ -230,7 +230,7 @@
     } else if (touchSteer !== null) {
       steer = touchSteer;
     }
-    $('wheel').style.transform = `rotate(${steer * 120}deg)`;
+    $('wheel').style.transform = `rotate(${steer * 92}deg)`;
     requestAnimationFrame(tick);
   }
   setInterval(() => {
