@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phone Range · Indoor Shooting Range</title>
+<style>
+  :root { --ink:#f3f6fa; --dim:rgba(235,242,250,.62); --red:#ff3b3b; --green:#22e07a; --amber:#ffb020; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:#000; overflow:hidden; color:var(--ink);
+              font-family:-apple-system,"SF Pro Display",system-ui,"Segoe UI",Roboto,sans-serif; }
+  canvas#gl { position:fixed; inset:0; width:100%; height:100%; display:block; }
+  body.mouse canvas#gl { cursor:none; }
+  #vignette { position:fixed; inset:0; pointer-events:none; background:radial-gradient(ellipse at center, transparent 58%, rgba(0,0,0,.5) 100%); }
+  .hud { position:fixed; pointer-events:none; text-shadow:0 2px 12px rgba(0,0,0,.6); }
+  #tl { top:20px; left:26px; }
+  #tl .lane { font-size:12px; letter-spacing:.24em; color:var(--dim); font-weight:700; }
+  #tl .mode { font-size:30px; font-weight:800; font-style:italic; margin-top:2px; }
+  #scores { display:flex; gap:22px; margin-top:8px; }
+  .sc { font-variant-numeric:tabular-nums; }
+  .sc .n { font-size:12px; letter-spacing:.2em; font-weight:800; }
+  .sc .v { font-size:38px; font-weight:800; font-style:italic; line-height:1; }
+  .sc .s { font-size:13px; color:var(--dim); font-weight:600; margin-top:2px; }
+  #ammo { top:20px; right:26px; text-align:right; display:flex; flex-direction:column; gap:12px; }
+  .am .n { font-size:12px; letter-spacing:.2em; font-weight:800; }
+  .am .v { font-size:44px; font-weight:800; font-style:italic; line-height:1; font-variant-numeric:tabular-nums; }
+  .am .v small { font-size:.45em; color:var(--dim); }
+  .am .rounds { display:flex; gap:3px; justify-content:flex-end; margin-top:5px; }
+  .am .rounds i { width:5px; height:15px; border-radius:2px 2px 1px 1px; background:#d9b15a; box-shadow:0 0 4px rgba(0,0,0,.6); }
+  .am .rounds i.off { background:rgba(255,255,255,.14); box-shadow:none; }
+  .am .st { font-size:13px; font-weight:800; letter-spacing:.18em; color:var(--amber); min-height:16px; margin-top:4px; }
+  #timer { top:62px; left:50%; transform:translateX(-50%); font-size:64px; font-weight:900; font-style:italic; font-variant-numeric:tabular-nums; display:none; }
+  #center { left:50%; top:30%; transform:translate(-50%,-50%); text-align:center; }
+  #msg { font-size:76px; font-weight:900; font-style:italic; letter-spacing:.02em; }
+  #sub { font-size:18px; color:var(--dim); letter-spacing:.12em; font-weight:600; margin-top:8px; }
+  #reticles, #popups { position:fixed; inset:0; pointer-events:none; }
+  .ret { position:absolute; width:44px; height:44px; margin:-22px 0 0 -22px; }
+  .ret svg { width:100%; height:100%; overflow:visible; filter:drop-shadow(0 0 3px rgba(0,0,0,.8)); }
+  .ret .tag { position:absolute; left:30px; top:28px; font-size:11px; font-weight:900; letter-spacing:.1em; white-space:nowrap; text-shadow:0 1px 3px #000; }
+  .pop { position:absolute; transform:translate(-50%,-50%); font-weight:900; font-style:italic; font-size:30px; white-space:nowrap; text-shadow:0 2px 8px rgba(0,0,0,.8); }
+  #tcam { position:fixed; right:26px; bottom:26px; width:300px; border-radius:14px; overflow:hidden; border:1px solid rgba(255,255,255,.16);
+          background:transparent; box-shadow:0 10px 40px rgba(0,0,0,.5); pointer-events:none; }
+  #tcamView { width:300px; height:300px; }
+  #tcam .bar { padding:8px 12px 10px; font-size:12px; color:var(--dim); font-weight:700; letter-spacing:.1em; background:rgba(8,10,14,.85); }
+  #tcam .bar b { color:var(--ink); }
+  #tcam .rec { position:absolute; top:10px; left:12px; font-size:11px; font-weight:800; letter-spacing:.18em; color:#fff; text-shadow:0 1px 3px #000; }
+  #tcam .rec i { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--red); margin-right:6px; animation:blink 1.2s infinite; }
+  @keyframes blink { 50% { opacity:.2; } }
+  #shots { margin-top:5px; font-size:15px; color:var(--ink); letter-spacing:.06em; font-variant-numeric:tabular-nums; min-height:18px; word-break:break-word; }
+  #qr { position:fixed; left:28px; bottom:28px; background:rgba(10,12,16,.84); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+        border:1px solid rgba(255,255,255,.1); border-radius:20px; padding:18px; display:flex; gap:18px; align-items:center; max-width:540px; }
+  #qr .code { background:#fff; padding:10px; border-radius:12px; line-height:0; }
+  #qr .code img { width:160px; height:160px; image-rendering:pixelated; }
+  #qr h2 { margin:0 0 6px; font-size:22px; font-style:italic; }
+  #qr p { margin:4px 0; font-size:13.5px; color:var(--dim); line-height:1.45; }
+  #phoneChip { position:fixed; left:28px; bottom:22px; font-size:13px; color:var(--dim); display:none; letter-spacing:.06em; text-shadow:0 1px 4px #000; }
+  #sound { position:fixed; left:50%; bottom:46px; transform:translateX(-50%); font-size:13px; padding:8px 14px; border-radius:20px; background:rgba(0,0,0,.6); color:var(--ink); cursor:pointer; border:1px solid rgba(255,255,255,.15); }
+  #results { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); background:rgba(8,10,14,.88); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+             border-radius:20px; padding:26px 34px; display:none; min-width:460px; border:1px solid rgba(255,255,255,.1); }
+  #results h2 { margin:0 0 4px; font-style:italic; font-size:32px; }
+  #results .best { color:var(--dim); font-size:14px; margin-bottom:12px; }
+  #results table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+  #results th { text-align:left; font-size:11px; letter-spacing:.16em; color:var(--dim); padding:6px; }
+  #results td { padding:8px 6px; font-size:18px; border-top:1px solid rgba(255,255,255,.08); }
+  #results p { color:var(--dim); margin:16px 0 0; font-size:14px; }
+  #fsBtn { position:fixed; top:18px; left:50%; transform:translateX(-50%); background:rgba(0,0,0,.45); color:#fff; border:1px solid rgba(255,255,255,.18); border-radius:20px; padding:7px 14px; font:600 13px -apple-system,system-ui,sans-serif; cursor:pointer; }
+  #keys { position:fixed; left:50%; transform:translateX(-50%); bottom:8px; font-size:11px; color:rgba(255,255,255,.38); letter-spacing:.04em; white-space:nowrap; }
+  #flash { position:fixed; inset:0; pointer-events:none; background:radial-gradient(circle at 70% 75%, rgba(255,200,120,.22), transparent 55%); opacity:0; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/jsm/" } }
+</script>
+</head>
+<body class="mouse">
+<canvas id="gl"></canvas>
+<div id="flash"></div>
+<div id="vignette"></div>
+<div id="reticles"></div>
+<div id="popups"></div>
+
+<div class="hud" id="tl">
+  <div class="lane">LANE 4 · INDOOR RANGE</div>
+  <div class="mode" id="modeName">PRECISION · 10 M</div>
+  <div id="scores"></div>
+</div>
+<div class="hud" id="ammo"></div>
+<div class="hud" id="timer">45.0</div>
+<div class="hud" id="center"><div id="msg"></div><div id="sub"></div></div>
+
+<div id="tcam">
+  <div id="tcamView"></div>
+  <div class="rec"><i></i>TARGET CAM</div>
+  <div class="bar"><span id="tcamInfo">10 M · 0 SHOTS · <b>0</b></span><div id="shots"></div></div>
+</div>
+
+<div id="qr">
+  <div class="code" id="qrcode"></div>
+  <div>
+    <h2 id="qrTitle">Scan to pick up the pistol</h2>
+    <p>Scan with your phone camera, on any network. Hold the phone flat like a TV remote, top edge pointing at this screen. Tap to fire, point at the floor to reload.</p>
+    <p id="qrUrl"></p>
+  </div>
+</div>
+<div id="phoneChip"></div>
+<div id="sound">🔇 Click to turn on sound</div>
+<div id="results"><h2>STEEL CHALLENGE</h2><div class="best" id="bestLine"></div><table id="resTable"></table><p>Tap START on your phone (or press Space) to go again</p></div>
+<div id="keys">Mouse aim + click fire · R reload · M mode · 1-4 distance · B bring target · N new target · Space start steel · T target cam · Q QR · F fullscreen · v1</div>
+<button id="fsBtn" title="Fullscreen (F)">⛶ Fullscreen</button>
+
+<script src="./vendor/qrcode.js"></script>
+<script src="./vendor/peerjs.min.js"></script>
+<script src="./vendor/mqtt.min.js"></script>
+<script type="module">import('./game.js?t=' + Date.now());</script>
+</body>
+</html>
