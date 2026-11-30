@@ -11,6 +11,12 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
    ===================================================================== */
 
 const $ = id => document.getElementById(id);
+// GitHub Pages lets browsers cache index.html for ~10 min. If an old page loads this newer script, reload it fresh.
+if (!$('calLayer')) {
+  let n = 0; try { n = +sessionStorage.getItem('sr_reload') || 0; sessionStorage.setItem('sr_reload', String(n + 1)); } catch (e) {}
+  if (n < 3) { location.replace(location.pathname + '?fresh=' + Date.now() + location.hash); throw new Error('stale page, reloading'); }
+}
+try { sessionStorage.removeItem('sr_reload'); } catch (e) {}
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const damp = (a, b, rate, dt) => lerp(a, b, 1 - Math.exp(-rate * dt));
@@ -1094,7 +1100,12 @@ setInterval(calUpdate, 100);
 const clock = new THREE.Clock();
 let shake = 0, flashUntil = 0;
 const proj = new THREE.Vector3();
+let frameErr = 0;
 function frame() {
+  try { frameBody(); } catch (e) { if (frameErr++ < 5) console.error(e); }
+  requestAnimationFrame(frame);
+}
+function frameBody() {
   const dt = Math.min(clock.getDelta(), 0.05), t = now();
   const L = limits();
   // aim
@@ -1205,7 +1216,6 @@ function frame() {
     if (ms > 24 && PR > 0.75) { PR = Math.max(0.75, PR - 0.25); renderer.setPixelRatio(PR); composer.setPixelRatio(PR); composer.setSize(innerWidth, innerHeight); }
     perf.n = 0; perf.t = 0;
   }
-  requestAnimationFrame(frame);
 }
 const perf = { n: 0, t: 0 };
 

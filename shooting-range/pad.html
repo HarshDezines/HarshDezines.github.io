@@ -51,7 +51,10 @@
                 font-weight:900; letter-spacing:.2em; font-size:16px; box-shadow:0 0 60px rgba(255,64,64,.25) inset; }
   #calib.flash .tap { background:var(--me); }
   #calErr { color:var(--amber) !important; min-height:20px; font-size:14px !important; }
-  #calCancel { flex:none; padding:10px 24px; margin-top:6px; }
+  #calCancel { flex:none; padding:10px 18px; margin-top:6px; font-size:12px; }
+  #aimBox { position:absolute; top:12px; right:12px; width:108px; height:72px; border:1px solid rgba(255,255,255,.15); border-radius:10px; background:rgba(0,0,0,.25); }
+  #aimBox span { position:absolute; left:6px; bottom:3px; font-size:9px; letter-spacing:.14em; color:var(--dim); }
+  #aimDot { position:absolute; left:50%; top:50%; width:10px; height:10px; margin:-5px 0 0 -5px; border-radius:50%; background:var(--me); box-shadow:0 0 8px var(--me); }
   #dots { display:flex; gap:8px; } #dots i { width:10px; height:10px; border-radius:50%; background:#2b333f; } #dots i.done { background:var(--me); } #dots i.cur { background:#fff; }
   #warn { position:fixed; left:12px; right:12px; bottom:calc(env(safe-area-inset-bottom) + 14px); background:#3a2a10; color:#ffd58a; padding:10px 14px; border-radius:12px; font-size:13px; display:none; z-index:20; text-align:center; }
   #ver { position:fixed; right:8px; bottom:2px; font-size:10px; color:#3a434f; }
@@ -76,6 +79,7 @@
     <div class="big" id="trigBig">FIRE</div>
     <div class="hint" id="trigHint">Tap anywhere here to shoot · aim at the floor to reload</div>
     <div id="pad">DRAG HERE TO AIM</div>
+    <div id="aimBox"><i id="aimDot"></i><span>AIM</span></div>
   </div>
 </div>
 <label id="sw"><input type="checkbox" switch id="swi"></label>
@@ -96,7 +100,7 @@
   <button id="calCancel">CANCEL</button>
 </div>
 <div id="warn"></div>
-<div id="ver">v3</div>
+<div id="ver">v4</div>
 
 <script>
 (() => {
@@ -179,19 +183,28 @@
     const [u, v, el] = proj(qq, cal);
     return [cal.kx * u + cal.cx, cal.ky * v + cal.cy, el];
   }
-  let ax = 0, ay = 0, aPitch = 0, touchAim = false;
+  let ax = 0, ay = 0, aPitch = 0, touchAim = false, basic0 = null;
+  // Before zeroing (or if it's skipped): simple aim, phone's top edge is the barrel.
+  function basicNdc(qq) {
+    const d = qrot(qq, [0, 1, 0]), hd = Math.atan2(d[0], d[1]), el = Math.asin(clamp(d[2], -1, 1));
+    if (!basic0) basic0 = [hd, el];
+    let yw = hd - basic0[0]; while (yw > Math.PI) yw -= 2 * Math.PI; while (yw < -Math.PI) yw += 2 * Math.PI;
+    return [clamp(yw / 0.42, -1.2, 1.2), clamp((el - basic0[1]) / 0.26, -1.2, 1.2), el];
+  }
+  function ndcOf(qq) { if (cal) { const r = rawNdc(qq); return [r[0] - off[0], r[1] - off[1], r[2]]; } return basicNdc(qq); }
   function aimTick() {
-    if (cal && q && !touchAim) { const r = rawNdc(q); ax = r[0] - off[0]; ay = r[1] - off[1]; aPitch = r[2]; }
+    if (q && !touchAim) { const r = ndcOf(q); ax = r[0]; ay = r[1]; aPitch = r[2]; }
+    const dot = $('aimDot'); if (dot) dot.style.transform = `translate(${clamp(ax, -1.2, 1.2) * 46}px, ${-clamp(ay, -1.2, 1.2) * 30}px)`;
   }
   function aimBefore() {
-    if (!cal || touchAim) return [ax, ay];
-    const r = rawNdc(poseBefore(50, 170)); return [r[0] - off[0], r[1] - off[1]];
+    if (!q || touchAim) return [ax, ay];
+    const r = ndcOf(poseBefore(50, 170)); return [r[0], r[1]];
   }
 
   function startCal(kind) {
     if (!haveOri) { warn('No motion sensor data yet. Open this on your phone over the https link.'); return; }
     mode = kind; step = 0; caps = []; $('calErr').textContent = '';
-    $('calCancel').style.display = cal ? '' : 'none';
+    $('calCancel').textContent = cal ? 'CANCEL' : 'SKIP (basic aim, top edge = barrel)';
     $('calib').style.display = 'flex'; showStep();
   }
   function showStep() {
@@ -214,7 +227,7 @@
     $('calib').classList.add('flash'); setTimeout(() => $('calib').classList.remove('flash'), 120);
     hapticShot();
     if (mode === 'zero') {
-      if (cal) { const r = rawNdc(pose); off = [r[0], r[1]]; save(); }
+      if (cal) { const r = rawNdc(pose); off = [r[0], r[1]]; save(); } else basic0 = null;
       endCal(true); return;
     }
     caps.push(pose); step++;
@@ -229,8 +242,8 @@
     if (ok) { buzz([40, 70, 40]); event('caldone'); }
   }
   function save() { try { sessionStorage.setItem('sr_cal', JSON.stringify({ cal, off })); } catch (e) {} }
-  $('calib').addEventListener('pointerdown', e => { if (e.target.id === 'calCancel') return; calTap(); });
-  $('calCancel').onclick = () => endCal(false);
+  $('calib').addEventListener('pointerdown', e => { if (e.target.closest('#calCancel')) return; calTap(); });
+  $('calCancel').onclick = () => { if (!cal) basic0 = null; endCal(false); };
 
   // ---------- haptics ----------
   // Android: real vibration. iPhone Safari has no vibration API; on iOS 18+ toggling a hidden switch gives a haptic tick.
@@ -349,7 +362,7 @@
   tap('dist', () => event('dist')); tap('bring', () => event('bring')); tap('newt', () => event('new'));
   tap('start', () => event('start')); tap('xhair', () => event('xhair')); tap('reload', () => { event('reload'); buzz([20, 60, 20]); });
   tap('calBtn', () => startCal('cal'));
-  tap('zeroBtn', () => cal ? startCal('zero') : startCal('cal'));
+  tap('zeroBtn', () => startCal('zero'));
   function warn(t) { $('warn').textContent = t; $('warn').style.display = 'block'; setTimeout(() => $('warn').style.display = 'none', 5000); }
   async function goFullscreen() {
     const el = document.documentElement;
