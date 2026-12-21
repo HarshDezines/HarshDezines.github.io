@@ -100,7 +100,7 @@ const W1 = [
  [307,750,320,765,'w'],[307,765,320,828,'d'],[307,828,320,943,'w'],
  [107,750,125,1128,'w'],
  [125,935,307,943,'w'],
- [107,1128,175,1145,'w'],[175,1128,270,1145,'win'],[270,1128,320,1145,'w'],[320,1128,390,1145,'d'],
+ [107,1128,175,1145,'w'],[175,1128,270,1145,'kw'],[270,1128,320,1145,'w'],[320,1128,390,1145,'d'],
  [390,732,438,750,'w'],[438,732,517,750,'d'],[517,732,642,750,'w'],
  [390,750,408,1155,'w'],
  [408,1138,455,1155,'w'],[455,1138,550,1155,'win'],[550,1138,598,1155,'w'],
@@ -256,6 +256,14 @@ const M = {
   paint: std({color:0xf4f4f0, roughness:.7}),
   tiles: std({map:T.tiles, roughness:.75}),
   rubber: std({color:0x1b1b1c, roughness:.85}),
+  ceramic: std({color:0xf8f8f6, roughness:.1, envMapIntensity:1.1}),
+  steel: std({color:0xc8cbcf, roughness:.22, metalness:1, envMapIntensity:1.2}),
+  sinkIn: std({color:0x8d9196, roughness:.3, metalness:.9}),
+  mirror: std({color:0xffffff, roughness:.02, metalness:1, envMapIntensity:1.6}),
+  cab: std({color:0x6f5038, roughness:.55}),
+  cabU: std({color:0xe9e4da, roughness:.4}),
+  black: std({color:0x0e0f10, roughness:.08, envMapIntensity:1.2}),
+  showerGlass: new THREE.MeshPhysicalMaterial({color:0xd6e6ea, roughness:.03, transparent:true, opacity:.18, depthWrite:false, side:THREE.DoubleSide, envMapIntensity:1.4}),
   rim: std({color:0xb9bcc0, roughness:.3, metalness:.9}),
   carGlass: std({color:0x14191d, roughness:.08, metalness:.2, envMapIntensity:1.3}),
   chrome: std({color:0xdfe2e5, roughness:.15, metalness:1}),
@@ -327,7 +335,7 @@ function buildWall(e, base, H, faceFn, opts={}){
   const solid=(a,b)=>{box(faceFn,X0,X1,base+a,base+b,Z0,Z1);};
   const col=(a,b)=>{ if(opts.collide!==false) collide(X0,X1,Z0,Z1,base+a,base+b); };
   if(opts.skirt && !['d','a','r','gate','p'].includes(t)){const e=.012;
-    box((n,c)=>Math.abs(n.y)>.5?null:(faceFn(n,c)==='ext'?null:'skirt'), alongX?X0:X0-e, alongX?X1:X1+e, base, base+.1, alongX?Z0-e:Z0, alongX?Z1+e:Z1);}
+    box((n,c)=>{if(Math.abs(n.y)>.5)return null;const k=faceFn(n,c);return (k==='ext'||k==='wallTile')?null:'skirt';}, alongX?X0:X0-e, alongX?X1:X1+e, base, base+.1, alongX?Z0-e:Z0, alongX?Z1+e:Z1);}
   if(t==='w'||t==='c'){solid(0,H);col(0,H);return;}
   if(t==='p'){box('ext',X0,X1,base,base+1.0,Z0,Z1);box('band',X0-.02,X1+.02,base+1.0,base+1.06,Z0-.02,Z1+.02);col(0,1.06);return;}
   if(t==='d'||t==='a'){const head=t==='d'?2.1:2.4; solid(head,H);
@@ -336,8 +344,8 @@ function buildWall(e, base, H, faceFn, opts={}){
       else{box('wood',X0-ex,X1+ex,base,base+head,Z0,Z0+fw);box('wood',X0-ex,X1+ex,base,base+head,Z1-fw,Z1);box('wood',X0-ex,X1+ex,base+head-fw,base+head,Z0,Z1);}
     }
     col(head,H); return;}
-  if(t==='win'||t==='w1'||t==='v'||t==='g'||t==='sw'){
-    const [sill,head]= t==='v'?[1.75,2.2]: t==='g'?[.9,2.4]: t==='w1'?[.9,2.2]: t==='sw'?[.3,2.6]:[.75,2.2];
+  if(t==='win'||t==='w1'||t==='v'||t==='g'||t==='sw'||t==='kw'){
+    const [sill,head]= t==='v'?[1.75,2.2]: t==='g'?[.9,2.4]: t==='w1'?[.9,2.2]: t==='sw'?[.3,2.6]: t==='kw'?[1.05,2.2]:[.75,2.2];
     solid(0,sill); solid(head,H); col(0,H);
     const fw=.05, fd=.07;
     if(alongX){const zc=(Z0+Z1)/2, a=zc-fd/2,b=zc+fd/2;
@@ -494,6 +502,117 @@ tree(mx(-150),mz(300),1.3);tree(mx(-120),mz(1100),1.1);tree(mx(1500),mz(250),1.4
 {const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');g.fillStyle='#1d1f22';g.fillRect(0,0,512,128);g.fillStyle='#fff';g.font='600 44px system-ui,sans-serif';g.textAlign='center';g.fillText('Upper floors – no access',256,78);
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const m=new THREE.Mesh(new THREE.PlaneGeometry(1.0,.25),new THREE.MeshBasicMaterial({map:t}));m.position.set(mx(553),F+1.15,mz(840));scene.add(m);}
 
+
+
+/* ---------- Kitchens & bathrooms (walkable floor) ---------- */
+const FX=F;
+const rect=(a,b,c,d)=>[mx(a),mx(c),mz(b),mz(d)];
+// front: side of the run that faces the room ('e','w','n','s')
+function frontFace(X0,X1,Z0,Z1,front,d){ // returns thin slab on the front face, d = protrusion
+  return front==='e'?[X1,X1+d,Z0,Z1]: front==='w'?[X0-d,X0,Z0,Z1]: front==='s'?[X0,X1,Z1,Z1+d]:[X0,X1,Z0-d,Z0];
+}
+function counter(a,b,c,d,front){
+  const [X0,X1,Z0,Z1]=rect(a,b,c,d);
+  box('cab',X0,X1,FX+.1,FX+.82,Z0,Z1);
+  const pl=frontFace(X0,X1,Z0,Z1,front,0); box('rubber',...(front==='e'||front==='w'?[pl[0]-(front==='e'?.04:0),pl[1]+(front==='w'?.04:0)]:[pl[0],pl[1]]),FX,FX+.1,...(front==='n'||front==='s'?[pl[2]-(front==='s'?.04:0),pl[3]+(front==='n'?.04:0)]:[pl[2],pl[3]]));
+  const t=frontFace(X0,X1,Z0,Z1,front,.025); // granite top with front overhang
+  box('gran',Math.min(X0,t[0]),Math.max(X1,t[1]),FX+.82,FX+.86,Math.min(Z0,t[2]),Math.max(Z1,t[3]));
+  // shutters: gaps + handles every ~0.5 m
+  const alongX = front==='n'||front==='s', len = alongX? X1-X0 : Z1-Z0, n=Math.max(1,Math.round(len/.5));
+  for(let i=0;i<=n;i++){const u=i/n;
+    if(alongX){const x=X0+(X1-X0)*u, zf=front==='s'?Z1:Z0-.004; box('rubber',x-.003,x+.003,FX+.12,FX+.8,zf,zf+.004);
+      if(i<n){const xc=X0+(X1-X0)*(i+.5)/n, zh=front==='s'?Z1:Z0-.02; box('steel',xc-.08,xc+.08,FX+.72,FX+.735,zh,zh+.02);}}
+    else{const z=Z0+(Z1-Z0)*u, xf=front==='e'?X1:X0-.004; box('rubber',xf,xf+.004,FX+.12,FX+.8,z-.003,z+.003);
+      if(i<n){const zc=Z0+(Z1-Z0)*(i+.5)/n, xh=front==='e'?X1:X0-.02; box('steel',xh,xh+.02,FX+.72,FX+.735,zc-.08,zc+.08);}}
+  }
+  collide(Math.min(X0,t[0]),Math.max(X1,t[1]),Math.min(Z0,t[2]),Math.max(Z1,t[3]),FX,FX+.86);
+}
+function uppers(a,b,c,d,front){const [X0,X1,Z0,Z1]=rect(a,b,c,d); box('cabU',X0,X1,FX+1.5,FX+2.2,Z0,Z1);
+  const alongX = front==='n'||front==='s', len= alongX?X1-X0:Z1-Z0, n=Math.max(1,Math.round(len/.45));
+  for(let i=0;i<=n;i++){const u=i/n; if(alongX){const x=X0+(X1-X0)*u,zf=front==='s'?Z1:Z0-.003; box('rubber',x-.002,x+.002,FX+1.5,FX+2.2,zf,zf+.003);}
+    else{const z=Z0+(Z1-Z0)*u,xf=front==='e'?X1:X0-.003; box('rubber',xf,xf+.003,FX+1.5,FX+2.2,z-.002,z+.002);}}
+  for(let i=0;i<n;i++){const u=(i+.5)/n; if(alongX){const x=X0+(X1-X0)*u,zf=front==='s'?Z1:Z0-.02; box('steel',x-.06,x+.06,FX+1.53,FX+1.545,zf,zf+.02);}
+    else{const z=Z0+(Z1-Z0)*u,xf=front==='e'?X1:X0-.02; box('steel',xf,xf+.02,FX+1.53,FX+1.545,z-.06,z+.06);}}
+}
+function splash(a,b,c,d){const [X0,X1,Z0,Z1]=rect(a,b,c,d); box('wallTile',X0,X1,FX+.86,FX+1.5,Z0,Z1);}
+function sink(cx,cy,alongX,back){ // back: direction (px offset) toward wall for the tap
+  const X=mx(cx),Z=mz(cy), w=alongX?.78:.46, dd=alongX?.46:.78;
+  box('steel',X-w/2,X+w/2,FX+.861,FX+.868,Z-dd/2,Z+dd/2);
+  box('sinkIn',X-w/2+.04,X+w/2-.04,FX+.868,FX+.869,Z-dd/2+.04,Z+dd/2-.04);
+  const tx=X+(alongX?0:back*.2), tz=Z+(alongX?back*.2:0);
+  box('steel',tx-.02,tx+.02,FX+.86,FX+1.14,tz-.02,tz+.02);
+  const sx=alongX?0:-back*.12, sz=alongX?-back*.12:0;
+  box('steel',Math.min(tx,tx+sx)-.015,Math.max(tx,tx+sx)+.015,FX+1.12,FX+1.15,Math.min(tz,tz+sz)-.015,Math.max(tz,tz+sz)+.015);
+}
+function hob(cx,cy,alongX){const X=mx(cx),Z=mz(cy),w=alongX?.72:.45,dd=alongX?.45:.72;
+  box('black',X-w/2,X+w/2,FX+.86,FX+.885,Z-dd/2,Z+dd/2);
+  const off=alongX?[[-.2,0],[.2,0],[0,.0]]:[[0,-.2],[0,.2],[0,0]];
+  for(const [ox,oz] of off.slice(0,3)){const b=new THREE.Mesh(new THREE.CylinderGeometry(.075,.085,.03,20),M.rubber);b.position.set(X+ox*(ox===0&&oz===0?0:1),FX+.9,Z+oz);scene.add(b);
+    const c=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,.012,16),std({color:0xb08a3e,metalness:.8,roughness:.35}));c.position.set(b.position.x,FX+.92,b.position.z);scene.add(c);}
+}
+function chimney(cx,cy,alongX,wallOff){const X=mx(cx),Z=mz(cy),w=alongX?.75:.45,dd=alongX?.45:.75;
+  box('steel',X-w/2,X+w/2,FX+1.6,FX+1.72,Z-dd/2,Z+dd/2);
+  const dw=.26; const ox=alongX?0:wallOff, oz=alongX?wallOff:0;
+  box('steel',X+ox-dw/2,X+ox+dw/2,FX+1.72,FX+2.84,Z+oz-dw/2,Z+oz+dw/2);
+}
+function commode(cx,cy,rot){
+  const g=new THREE.Group();
+  const tank=new THREE.Mesh(new THREE.BoxGeometry(.18,.38,.4),M.ceramic); tank.position.set(-.27,.6,0); g.add(tank);
+  const btn=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.012,16),M.steel); btn.position.set(-.27,.795,0); g.add(btn);
+  const prof=[[.0,0],[.12,0],[.14,.12],[.16,.26],[.19,.36],[.2,.4],[.0,.4]].map(([r,y])=>new THREE.Vector2(r,y));
+  const bowl=new THREE.Mesh(new THREE.LatheGeometry(prof,28),M.ceramic); bowl.scale.set(1.35,1,1); bowl.position.set(.02,0,0); g.add(bowl);
+  const lid=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.03,28),M.ceramic); lid.scale.set(1.32,1,1); lid.position.set(.02,.415,0); g.add(lid);
+  g.traverse(o=>{o.castShadow=o.receiveShadow=true;});
+  g.position.set(mx(cx),FX,mz(cy)); g.rotation.y=rot; scene.add(g);
+  collide(mx(cx)-.33,mx(cx)+.33,mz(cy)-.33,mz(cy)+.33,FX,FX+.8);
+}
+function basin(cx,cy,rot){ // pedestal basin with mirror + tap; group faces +x, back to wall at x=-0.22
+  const g=new THREE.Group();
+  const top=new THREE.Mesh(new THREE.BoxGeometry(.44,.14,.56),M.ceramic); top.position.set(0,.8,0); g.add(top);
+  const bw=new THREE.Mesh(new THREE.CylinderGeometry(.17,.13,.02,24),M.sinkIn); bw.scale.set(.85,1,1.1); bw.position.set(.02,.871,0); g.add(bw);
+  const ped=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,.73,20),M.ceramic); ped.position.set(-.05,.365,0); g.add(ped);
+  const tap=new THREE.Mesh(new THREE.CylinderGeometry(.018,.022,.2,12),M.steel); tap.position.set(-.17,.97,0); g.add(tap);
+  const sp=new THREE.Mesh(new THREE.BoxGeometry(.12,.025,.03),M.steel); sp.position.set(-.12,1.06,0); g.add(sp);
+  const mir=new THREE.Mesh(new THREE.BoxGeometry(.015,.7,.5),M.mirror); mir.position.set(-.215,1.55,0); g.add(mir);
+  const mf=new THREE.Mesh(new THREE.BoxGeometry(.012,.74,.54),M.frame); mf.position.set(-.222,1.55,0); g.add(mf);
+  const sh=new THREE.Mesh(new THREE.BoxGeometry(.1,.015,.5),M.ceramic); sh.position.set(-.17,1.17,0); g.add(sh);
+  g.traverse(o=>{o.castShadow=o.receiveShadow=true;});
+  g.position.set(mx(cx),FX,mz(cy)); g.rotation.y=rot; scene.add(g);
+  collide(mx(cx)-.28,mx(cx)+.28,mz(cy)-.28,mz(cy)+.28,FX,FX+.9);
+}
+function shower(hx,hy,rot,glass){ // head on wall at (hx,hy) facing rot; glass = [x0,y0,x1,y1] px panel
+  const g=new THREE.Group();
+  const pipe=new THREE.Mesh(new THREE.CylinderGeometry(.013,.013,1.15,10),M.steel); pipe.position.set(-.02,1.55,0); g.add(pipe);
+  const arm=new THREE.Mesh(new THREE.BoxGeometry(.28,.025,.025),M.steel); arm.position.set(.12,2.12,0); g.add(arm);
+  const head=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.02,28),M.steel); head.position.set(.25,2.1,0); g.add(head);
+  const mix=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.06,16),M.steel); mix.rotation.z=Math.PI/2; mix.position.set(0,1.05,0); g.add(mix);
+  const drain=new THREE.Mesh(new THREE.BoxGeometry(.12,.004,.12),M.steel); drain.position.set(.45,.002,0); g.add(drain);
+  g.position.set(mx(hx),FX,mz(hy)); g.rotation.y=rot; scene.add(g);
+  if(glass){const [X0,X1,Z0,Z1]=rect(...glass); const gm=new THREE.Mesh(new THREE.BoxGeometry(X1-X0||.01,2.0,Z1-Z0||.01),M.showerGlass);
+    gm.position.set((X0+X1)/2,FX+1.02,(Z0+Z1)/2); scene.add(gm);
+    box('steel',X0-.005,Math.max(X1,X0+.01)+.005,FX+2.0,FX+2.03,Z0-.005,Math.max(Z1,Z0+.01)+.005);
+    collide(X0-.01,Math.max(X1,X0+.01)+.01,Z0-.01,Math.max(Z1,Z0+.01)+.01,FX,FX+2);}
+}
+function towelRail(a,b,c,d){const [X0,X1,Z0,Z1]=rect(a,b,c,d); box('steel',X0,X1,FX+1.2,FX+1.225,Z0,Z1);}
+
+// Kitchen – Flat 1-2 (3.37 × 2.35): L-shaped granite platform, sink under the window, hob on the west run
+counter(125,1081,320,1128,'n'); counter(125,943,172,1081,'e');
+splash(125,1124,320,1128); splash(125,943,129,1081);
+sink(222,1104,true,1); hob(148,1012,false); chimney(148,1012,false,-.24);
+uppers(125,943,155,985,'e'); uppers(125,1040,155,1081,'e');
+// Kitchen – Flat 3-4 (2.20 × 3.43): parallel platforms
+counter(654,200,701,440,'e'); counter(778,200,825,400,'w');
+splash(654,200,658,440); splash(821,200,825,400);
+hob(677,300,false); chimney(677,300,false,-.24); sink(801,300,false,1);
+uppers(654,345,684,440,'e'); uppers(795,200,825,250,'w'); uppers(795,345,825,400,'w');
+// Toilet – Flat 1-2 (2.30 × 2.30): shower corner, WC, basin
+shower(127,792,0,[200,750,201,842]); plane('wet',mx(125),mx(200),mz(750),mz(842),FX+.007);
+commode(152,895,0); basin(290,885,Math.PI); towelRail(304,790,307,840);
+// Bath – Flat 3-4 (2.30 × 1.30): shower at the far end behind glass, basin by the door
+shower(1098,525,Math.PI,[1035,474,1036,545]); plane('wet',mx(1036),mx(1100),mz(474),mz(577),FX+.007);
+basin(936,518,0); towelRail(960,474,1010,477);
+// WC – Flat 3-4 (1.40 × 1.00)
+commode(1074,628,Math.PI);
 
 /* ---------- Cars & people for scale (real-world sizes) ---------- */
 function makeCar(color, L, W, H){
