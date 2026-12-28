@@ -15,8 +15,8 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/base.css">
-<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="assets/base.css?v=2">
+<link rel="stylesheet" href="assets/site.css?v=2">
 </head>
 <body>
 <p class="strip" data-t="strip"></p><header class="top"><div class="wrap"><a class="brand" href="#home"><svg viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="10" fill="#00606a"/><path d="M18 9h8v9h9v8h-9v9h-8v-9H9v-8h9z" fill="#fff"/></svg><span data-k="name"></span></a><nav><a href="#licence" data-t="licence"></a><a href="#stock" data-t="stock"></a><a href="#contact" data-t="contact"></a></nav><div class="lang" role="group" aria-label="Language"><button type="button" data-lang="hi" lang="hi">हिंदी</button><button type="button" data-lang="en" lang="en">English</button></div></div></header>
@@ -34,17 +34,18 @@
 <section class="sec" id="stock"><div class="wrap"><h2 data-t="week"></h2><p class="t3"><span data-t="updated"></span> <span id="upd"></span> · <span id="count" aria-live="polite"></span></p><form class="find" id="f" role="search"><input id="q" type="search" data-ph="find" autocomplete="off"><button class="btn" data-t="search"></button></form><div class="kinds" id="kinds"></div><ul class="meds" id="meds"></ul><button class="btn q" type="button" id="more" data-t="more"></button><p class="t3" style="margin-top:20px" data-t="rxnote"></p></div></section>
 <section class="sec" id="contact"><div class="wrap"><h2 data-t="contact"></h2><dl class="dl two" style="row-gap:18px"><div><dt data-t="phone"></dt><dd><a id="tel" data-k="phone"></a></dd></div><div><dt data-t="hours"></dt><dd data-k="hours"></dd></div><div><dt data-t="address"></dt><dd><span data-k="address"></span><br><a id="map" data-t="map" target="_blank" rel="noopener"></a></dd></div><div><dt data-t="email"></dt><dd data-k="email"></dd></div><div><dt data-t="delivery"></dt><dd data-k="delivery"></dd></div></dl></div></section>
 </main><footer class="wrap foot t3"><span data-k="name"></span><span data-t="by"></span></footer>
-<p class="say" id="say" role="status" hidden></p><a class="btn back" id="back" href="admin/" data-t="back" hidden></a>
-<script src="assets/common.js"></script>
-<script src="assets/site.js"></script>
-<script src="assets/sample.js"></script>
+<p class="say" id="say" role="status" hidden></p>
+<script src="assets/common.js?v=2"></script>
+<script src="assets/site.js?v=2"></script>
+<script src="assets/sample.js?v=2"></script>
 <script>
-words({strip:['यह नमूना है। लाइसेंस और बाकी जानकारी काल्पनिक है।','This is a sample. The licence and other details are made up.'],by:['वेबसाइट: Harsh','Website by Harsh'],back:['एडमिन पर लौटें','Back to admin'],s_tel:['असली वेबसाइट पर यह बटन दुकान को फ़ोन लगाएगा।','On your real website, this button calls the store.'],s_wa:['असली वेबसाइट पर यह दुकान का WhatsApp खोलेगा।','On your real website, this opens the store’s WhatsApp.'],s_map:['असली वेबसाइट पर यह नक्शे में दुकान दिखाएगा।','On your real website, this shows the store on the map.']});
-{Site.render(Sample.view());setLang(lang);
+words({strip:['यह नमूना है। लाइसेंस और बाकी जानकारी काल्पनिक है।','This is a sample. The licence and other details are made up.'],by:['वेबसाइट: Harsh','Website by Harsh'],s_tel:['असली वेबसाइट पर यह बटन दुकान को फ़ोन लगाएगा।','On your real website, this button calls the store.'],s_wa:['असली वेबसाइट पर यह दुकान का WhatsApp खोलेगा।','On your real website, this opens the store’s WhatsApp.'],s_map:['असली वेबसाइट पर यह नक्शे में दुकान दिखाएगा।','On your real website, this shows the store on the map.']});
+{Site.render(Sample.D);setLang(lang);
 // The sample's phone number and address are not real, so these buttons explain themselves instead
 let tm;const say=k=>{$('say').textContent=w(k);$('say').hidden=false;clearTimeout(tm);tm=setTimeout(()=>$('say').hidden=true,4000)};
 [['tel','s_tel'],['tel2','s_tel'],['wa','s_wa'],['map','s_map']].forEach(([i,k])=>$(i).addEventListener('click',e=>{e.preventDefault();say(k)}));
-try{if(sessionStorage.getItem('sample-admin')){$('back').hidden=false;$('back').href='admin/'+Sample.q}}catch(e){}
+// Refresh by itself when the admin page saves
+addEventListener('storage',e=>{if(e.key==Sample.KEY)location.reload()});
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()})}
 </script>
 </body>

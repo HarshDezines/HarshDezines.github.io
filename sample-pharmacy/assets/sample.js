@@ -3,4 +3,6 @@ const t=new Date(),iso=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0'
 if(!D||!Array.isArray(D.items)||!D.shop)D={...D0,updated:iso};
 // A link ending in ?shop=Store+Name shows that name on the sample
 const shop=(new URLSearchParams(location.search).get('shop')||'').replace(/\s+/g,' ').trim().slice(0,40),q=shop?'?'+new URLSearchParams({shop}):'';
-return{D,shop,q,view:()=>shop?{...D,shop:{...D.shop,name:shop,name_hi:''}}:D,save:()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}},reset:()=>{try{localStorage.removeItem(KEY)}catch(e){}}}})();
+// A name typed in the admin wins over the name in the same link
+if(shop&&D.shown!==shop)D={...D,shop:{...D.shop,name:shop,name_hi:''}};
+return{D,shop,q,KEY,save:s=>localStorage.setItem(KEY,JSON.stringify({...s,shown:shop})),reset:()=>{try{localStorage.removeItem(KEY)}catch(e){}}}})();

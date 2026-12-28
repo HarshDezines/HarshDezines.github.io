@@ -6,16 +6,16 @@
 <title>Sample counter card</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/base.css?v=2">
 </head>
 <body>
 <style>body{background:#f1f8f7;padding:24px;display:grid;justify-items:center;gap:20px}.card{width:min(420px,100%);background:#fff;border-radius:16px;border-top:14px solid #00606a;padding:36px 32px;text-align:center}.card svg{width:240px;height:240px;display:block;margin:26px auto}.u{font-weight:600;overflow-wrap:anywhere;margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}@page{size:A5;margin:12mm}@media print{body{background:#fff;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}.btn{display:none}.card{border-radius:0}}</style>
 <div class="card"><h1 id="n"></h1><div id="qr"></div><p style="font-weight:600">दवा स्टॉक देखने के लिए स्कैन करें</p><p>Scan to see our medicine stock</p><p class="u" id="u"></p><p class="t3" style="margin-top:14px">नमूना कार्ड · Sample card</p></div><button class="btn" type="button" onclick="print()">प्रिंट करें · Print</button>
-<script src="../assets/common.js"></script>
-<script src="../assets/qrcode.js"></script>
-<script src="../assets/sample.js"></script>
+<script src="../assets/common.js?v=2"></script>
+<script src="../assets/qrcode.js?v=2"></script>
+<script src="../assets/sample.js?v=2"></script>
 <script>
-{$('n').textContent=Sample.view().shop.name;const u=new URL('../',location.href);u.search=Sample.q;u.hash='';const q=qrcode(0,'M');q.addData(u.href);q.make();$('qr').innerHTML=q.createSvgTag({scalable:true,margin:0});$('u').textContent=u.host+u.pathname.replace(/\/$/,'')}
+{$('n').textContent=Sample.D.shop.name;const u=new URL('../',location.href);u.search=Sample.q;u.hash='';const q=qrcode(0,'M');q.addData(u.href);q.make();$('qr').innerHTML=q.createSvgTag({scalable:true,margin:0});$('u').textContent=u.host+u.pathname.replace(/\/$/,'')}
 </script>
 </body>
 </html>
