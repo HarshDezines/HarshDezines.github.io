@@ -1,0 +1,18 @@
+@font-face{font-family:'Anek Devanagari';src:url(fonts/anek-deva.woff2) format('woff2');font-weight:400 700;font-display:swap;unicode-range:U+900-97F,U+200C-200D,U+20B9,U+25CC}
+@font-face{font-family:'Anek Latin';src:url(fonts/anek-latin.woff2) format('woff2');font-weight:400 700;font-display:swap}
+/* Three text styles only. Primary: headings. Secondary: what you read. Tertiary: labels and notes. */
+:root{color-scheme:light;--bg:#fff;--ink:#10292e;--soft:#566e73;--line:#dfe8e9;--pale:#f1f8f7;--teal:#00606a;--tx:#00606a;--low:#8f5200;--out:#b3261e;
+--fam:"Anek Latin","Anek Devanagari","Noto Sans Devanagari",system-ui,sans-serif;--primary:600 30px/1.3 var(--fam);--secondary:400 17px/1.6 var(--fam);--tertiary:400 14px/1.5 var(--fam)}
+@media(max-width:600px){:root{--primary:600 25px/1.35 var(--fam)}}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}html{scroll-padding-top:88px;scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:var(--secondary);overflow-x:clip}
+h1,h2{font:var(--primary);margin:0;text-wrap:balance}h3{font:var(--secondary);font-weight:600;margin:0}p{margin:0}.t3,small{font:var(--tertiary);color:var(--soft)}
+.wrap{max-width:1040px;margin:0 auto;padding-inline:24px}@media(max-width:600px){.wrap{padding-inline:20px}}a{color:inherit}
+button,input,select,textarea{font:var(--secondary);color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:8px 20px;border:1px solid var(--teal);border-radius:8px;background:var(--teal);color:#fff;font-weight:600;text-decoration:none;cursor:pointer}.btn.q{background:none;color:var(--tx);border-color:var(--line)}.btn:disabled{opacity:.45;cursor:default}
+input,select,textarea{width:100%;min-height:48px;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}input[type=checkbox]{width:22px;height:22px;min-height:0;padding:0;margin:0;accent-color:var(--teal);flex:none}
+:focus-visible{outline:2px solid var(--tx);outline-offset:2px}
+.lang{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex:none}.lang button{font:var(--tertiary);border:0;background:none;min-height:44px;padding:4px 13px;cursor:pointer;color:var(--soft)}.lang [aria-pressed=true]{background:var(--teal);color:#fff;font-weight:600}
+.dl{margin:20px 0 0;display:grid;gap:18px}.dl dt{font:var(--tertiary);color:var(--soft)}.dl dd{margin:2px 0 0;overflow-wrap:anywhere}
+.low{color:var(--low)}.out{color:var(--out)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}

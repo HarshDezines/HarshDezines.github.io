@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sample admin</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/admin.css">
+</head>
+<body>
+<div id="v-login"><div class="login"><div class="lang" role="group" aria-label="Language"><button type="button" data-lang="hi" lang="hi">हिंदी</button><button type="button" data-lang="en" lang="en">English</button></div><h1 data-t="l_in"></h1><p class="t3" data-t="l_note"></p><form id="l-f"><label><span data-t="l_pw"></span><input type="password" id="l-p" autocomplete="off" required></label><p class="err" id="l-e" role="alert" data-t="l_bad" hidden></p><button class="btn" data-t="l_go"></button></form></div></div><div id="v-adm" class="adm" hidden><div class="abar"><div class="wrap"><h3 id="a-name"></h3><div class="lang" role="group" aria-label="Language"><button type="button" data-lang="hi" lang="hi">हिंदी</button><button type="button" data-lang="en" lang="en">English</button></div><a class="btn q" href="../" data-t="a_view"></a><button class="btn q" type="button" id="l-out" data-t="a_out"></button><button class="btn q" type="button" id="a-reset" data-t="reset"></button></div></div>
+<div class="tabs"><div class="wrap" role="tablist" id="a-tabs"><button role="tab" data-p="stock" aria-selected="true" data-t="a_stock"></button><button role="tab" data-p="shop" aria-selected="false" data-t="a_shop"></button><button role="tab" data-p="card" aria-selected="false" data-t="a_card"></button></div></div>
+<div class="wrap pane" id="p-stock"><div class="head"><div><h2 data-t="a_stock"></h2><p class="t3" id="a-upd"></p></div><div class="acts" style="margin:0"><button class="btn q" type="button" id="a-ok" data-t="a_ok"></button><button class="btn q" type="button" id="a-imp" data-t="a_imp"></button><button class="btn q" type="button" id="a-exp" data-t="a_exp"></button></div></div>
+<form class="quick" id="a-quick"><label><span data-t="a_new"></span><input id="n-n" required maxlength="120" autocomplete="off"></label><label><span data-t="a_qty"></span><input id="n-q" type="number" min="0" max="999999" inputmode="numeric" required></label><label><span data-t="a_type"></span><select id="n-c"></select></label><button class="btn" data-t="a_add"></button></form>
+<div class="tool"><label><span data-t="a_find"></span><input id="a-q" type="search" autocomplete="off"></label><label><span data-t="a_type"></span><select id="a-c"></select></label><label><span data-t="a_sort"></span><select id="a-s"></select></label></div>
+<div class="seg" id="a-seg"></div><ul class="rows" id="a-rows"></ul><button class="btn q" type="button" id="a-more" data-t="a_more"></button>
+<div class="bulk" id="a-bulk" hidden><b id="a-bn"></b><select id="a-bc" data-lbl="a_settype"></select><button class="btn q" type="button" id="a-bd" data-t="a_del"></button><button class="btn q" type="button" id="a-bx" data-t="a_clear"></button></div></div>
+<div class="wrap pane" id="p-shop" hidden><form id="a-shop"><h2 data-t="a_shop"></h2><p class="t3" data-t="a_shopnote"></p><div class="form" id="a-fields"></div><div class="acts"><button class="btn" data-t="a_save"></button></div></form></div>
+<div class="wrap pane" id="p-card" hidden><h2 data-t="a_card"></h2><p class="t3" data-t="a_cardnote"></p><div class="qr" id="card"><h3 id="a-cn"></h3><div id="a-qr"></div><p>दवा स्टॉक देखने के लिए स्कैन करें</p><p class="t3">Scan to see our medicine stock</p><p style="font-weight:600;margin-top:14px;overflow-wrap:anywhere" id="a-url"></p></div><div class="acts"><button class="btn" type="button" onclick="print()" data-t="a_print"></button></div></div>
+<dialog id="d-edit"><form id="d-form"><h2 data-t="a_edit"></h2><div class="form"><label class="wide"><span data-t="a_new"></span><input id="e-n" required maxlength="120"></label><label class="wide"><span data-t="a_hindi"></span><input id="e-h" maxlength="120"></label><label><span data-t="a_qty"></span><input id="e-q" type="number" min="0" max="999999" inputmode="numeric" required></label><label><span data-t="a_pack"></span><input id="e-p" maxlength="60"></label><label class="wide"><span data-t="a_type"></span><select id="e-c"></select></label><label class="wide ck"><input type="checkbox" id="e-r"><span data-t="a_rx"></span></label></div><div class="acts"><button class="btn" data-t="a_save"></button><button class="btn q" type="button" data-close data-t="a_cancel"></button></div></form></dialog>
+<dialog id="d-imp"><h2 data-t="a_imp"></h2><p class="t3" data-t="a_impnote"></p><div class="form"><label class="wide"><span data-t="a_paste"></span><textarea id="i-t" rows="5" spellcheck="false" wrap="off"></textarea></label><label class="wide"><span data-t="a_file"></span><input type="file" id="i-f" accept=".csv,.txt,text/csv"></label></div><p class="prev" id="i-p"></p><div class="acts"><button class="btn" type="button" id="i-m" data-t="a_merge" disabled></button><button class="btn q" type="button" id="i-r" data-t="a_replace" disabled></button><button class="btn q" type="button" data-close data-t="a_cancel"></button></div></dialog>
+<div class="toast" id="toast" role="status" hidden><span></span><button type="button" data-t="a_undo"></button></div>
+</div>
+<script src="../assets/common.js"></script>
+<script src="../assets/qrcode.js"></script>
+<script src="../assets/admin.js"></script>
+<script src="../assets/sample.js"></script>
+<script>
+words({l_in:['लॉग इन','Log in'],l_note:['सिर्फ़ दुकान के मालिक के लिए','For the store owner only'],l_pw:['पासवर्ड','Password'],l_go:['आगे बढ़ें','Continue'],l_bad:['पासवर्ड गलत है','Wrong password'],reset:['नमूना रीसेट करें','Reset sample']});
+{const D=Sample.D,flag=v=>{try{return v===undefined?sessionStorage.getItem('sample-admin'):v?sessionStorage.setItem('sample-admin','1'):sessionStorage.removeItem('sample-admin')}catch(e){}};
+let id=Date.now();const api=async(a,p)=>a=='import'?{ids:p.items.map(()=>++id)}:{id:++id};
+Admin(D,api,Sample.save);
+const u=new URL('../',location.href);u.search=Sample.q;u.hash='';const q=qrcode(0,'M');q.addData(u.href);q.make();$('a-qr').innerHTML=q.createSvgTag({scalable:true,margin:0});$('a-url').textContent=u.host+u.pathname.replace(/\/$/,'');document.querySelector('.abar a').href=u.href;
+// Sample gate only, with made-up data behind it. The real website checks the password on its server.
+const show=v=>{$('v-login').hidden=v;$('v-adm').hidden=!v;scrollTo(0,0)};
+$('l-f').addEventListener('submit',e=>{e.preventDefault();const ok=$('l-p').value=='sample123';$('l-e').hidden=ok;$('l-p').value='';if(ok){flag(1);show(true)}});
+$('l-out').addEventListener('click',()=>{flag(0);show(false)});$('a-reset').addEventListener('click',()=>{Sample.reset();location.reload()});setLang(lang);show(!!flag())}
+</script>
+</body>
+</html>
